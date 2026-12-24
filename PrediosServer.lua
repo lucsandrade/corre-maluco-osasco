@@ -1,19 +1,11 @@
 -- Corre Maluco Osasco — Etapa 2: Prédios, Lojas e Skyline 2x de Osasco
 -- Colar em: ServerScriptService > Script (nome sugerido: PrediosServer)
--- Alinhado com a malha 2x do MapaLimpoServer:
--- - Km 18 / Quitaúna: comércio baixo, oficinas, padarias e sobrados
--- - Centro / Autonomistas / Bela Vista: comércio forte + torres residenciais com caixa d'água
--- - Prefeitura de Osasco no quarteirão (-60, 155)
--- - Shopping de Osasco (estilo Shopping União / SuperShopping) em Vila Yara (770, 155)
--- - Proteção matemática contra sobreposição com o Calçadão, Parque e ruas/calçadas.
 
 local Workspace = game:GetService("Workspace")
 
 local FOLDER_NAME = "PrediosOsasco"
 local old = Workspace:FindFirstChild(FOLDER_NAME)
-if old then
-	old:Destroy()
-end
+if old then old:Destroy() end
 
 local folder = Instance.new("Folder")
 folder.Name = FOLDER_NAME
@@ -21,7 +13,6 @@ folder.Parent = Workspace
 
 local rng = Random.new(2026042)
 
--- Exatamente as mesmas colunas e fileiras do MapaLimpoServer 2x (com 6 studs de recuo interno das calçadas)
 local colDefs = {
 	{ id = 1, x1 = -1006, x2 = -794, district = "Km18" },
 	{ id = 2, x1 = -726, x2 = -514, district = "Km18" },
@@ -34,21 +25,20 @@ local colDefs = {
 }
 
 local rowDefs = {
-	{ id = 1, z1 = -206, z2 = -5, frontZ = 1 },   -- Olha para Av. dos Autonomistas (z = 40)
-	{ id = 2, z1 = 85, z2 = 226, frontZ = -1 },   -- Olha para Av. dos Autonomistas (z = 40)
-	{ id = 3, z1 = 294, z2 = 407, frontZ = -1 },  -- Olha para Av. Santo Antônio (z = 260)
+	{ id = 1, z1 = -206, z2 = -5, frontZ = 1 },
+	{ id = 2, z1 = 85, z2 = 226, frontZ = -1 },
+	{ id = 3, z1 = 294, z2 = 407, frontZ = -1 },
 }
 
--- Quarteirões com marcos especiais (não recebem prédios genéricos)
 local specialBlocks = {
-	["3,3"] = "Parque",     -- Parque de Osasco / Borboletário (já montado no MapaLimpoServer)
-	["4,2"] = "Prefeitura", -- Paço Municipal / Prefeitura de Osasco
-	["7,2"] = "Shopping",   -- Shopping de Osasco (Vila Yara / saída da Ponte Metálica)
+	["3,3"] = "Parque",
+	["4,2"] = "Prefeitura",
+	["6,2"] = "Calcadao",
+	["7,2"] = "Shopping",
 }
 
--- Proteção matemática contra o Calçadão (mesmo CFrame do MapaLimpoServer 2x)
 local calcadaoCF = CFrame.new(395, 0.75, 110) * CFrame.Angles(0, math.rad(-18), 0)
-local CALCADAO_HALF_X = 24
+local CALCADAO_HALF_X = 0
 local CALCADAO_HALF_Z = 146
 
 local function overlapsCalcadao(cx, cz, sx, sz)
@@ -163,11 +153,9 @@ local function buildBuilding(cx, cz, sx, sz, floors, frontDirZ)
 	)
 	local shop = nextShop()
 
-	-- Corpo principal (colisão sólida)
 	makePart("CorpoPredio", Vector3.new(sx, totalH, sz), Vector3.new(cx, baseY + totalH / 2, cz), wallColor, Enum.Material.SmoothPlastic, true)
 	makePart("Platibanda", Vector3.new(sx + 1.0, 1.8, sz + 1.0), Vector3.new(cx, baseY + totalH + 0.9, cz), trimColor, Enum.Material.Concrete, false)
 
-	-- Caixa d'água / casa de máquinas no topo (visual bem brasileiro / Osasco!)
 	if floors >= 4 then
 		makePart(
 			"CaixaDagua",
@@ -183,7 +171,6 @@ local function buildBuilding(cx, cz, sx, sz, floors, frontDirZ)
 	local backZ = cz - frontDirZ * (sz / 2)
 	local frontFace = frontDirZ > 0 and Enum.NormalId.Back or Enum.NormalId.Front
 
-	-- Térreo comercial: vitrine + porta + toldo + letreiro
 	local vitrineW = math.clamp(sx * 0.56, 10, sx - 8)
 	local doorW = 4.6
 	makePart("Vitrine", Vector3.new(vitrineW, 7.6, 0.5), Vector3.new(cx - doorW / 2 - 1, baseY + 4.6, frontZ + frontDirZ * 0.25), Color3.fromRGB(108, 182, 224), Enum.Material.Glass, false)
@@ -207,10 +194,9 @@ local function buildBuilding(cx, cz, sx, sz, floors, frontDirZ)
 	local signBoard = makePart("Letreiro", Vector3.new(signW, 3.8, 0.65), Vector3.new(cx, baseY + 12.8, frontZ + frontDirZ * 0.35), shop.color, Enum.Material.SmoothPlastic, false)
 	addSignText(signBoard, frontFace, shop.name)
 
-	-- Andares superiores otimizados (faixas de janela + sacadas + ar-condicionado)
 	local winW = math.max(sx - 8, 10)
 	local hasBalcony = floors >= 3 and rng:NextNumber() < 0.65
-	local step = floors >= 7 and 2 or 1 -- prédios muito altos agrupam janelas de 2 em 2 para manter 60 FPS
+	local step = floors >= 7 and 2 or 1
 
 	for f = 2, floors, step do
 		local fy = baseY + groundH + (f - 2) * floorH + 5.5
@@ -231,7 +217,6 @@ local function buildBuilding(cx, cz, sx, sz, floors, frontDirZ)
 	end
 end
 
--- Altura realista por bairro de Osasco
 local function pickFloors(district, rowId)
 	local onAutonomistas = (rowId == 1 or rowId == 2)
 	if district == "Centro" then
@@ -240,7 +225,7 @@ local function pickFloors(district, rowId)
 		return onAutonomistas and rng:NextInteger(5, 10) or rng:NextInteger(4, 8)
 	elseif district == "BelaVista" then
 		return onAutonomistas and rng:NextInteger(3, 7) or rng:NextInteger(2, 5)
-	else -- Km 18
+	else
 		return onAutonomistas and rng:NextInteger(2, 4) or rng:NextInteger(1, 3)
 	end
 end
@@ -259,7 +244,6 @@ for _, col in ipairs(colDefs) do
 			local gapX = 10
 			local gapZ = 10
 
-			-- Em quarteirões fundos (fileiras 1 e 2), cria duas fileiras de prédios (frente para Autonomistas + fundos)
 			if availD >= 135 then
 				local frontD = math.floor((availD - gapZ) * 0.48)
 				local backD = availD - gapZ - frontD
@@ -280,7 +264,6 @@ for _, col in ipairs(colDefs) do
 					end
 				end
 			else
-				-- Fileira sul (mais estreita): 3 prédios lado a lado
 				local colsCount = 3
 				local w = (availW - gapX * (colsCount - 1)) / colsCount
 				for i = 0, colsCount - 1 do
@@ -293,7 +276,6 @@ for _, col in ipairs(colDefs) do
 				end
 			end
 		elseif special == "Prefeitura" then
-			-- Paço Municipal / Prefeitura de Osasco (-60, 155)
 			local cx, cz = -60, 165
 			makePart("PracaPrefeitura", Vector3.new(200, 1.2, 130), Vector3.new(-60, 0.7, 155.5), Color3.fromRGB(218, 214, 202), Enum.Material.Concrete, true)
 			makePart("CorpoPrefeitura", Vector3.new(130, 32, 58), Vector3.new(cx, 17, cz), Color3.fromRGB(238, 240, 244), Enum.Material.Concrete, true)
@@ -304,7 +286,6 @@ for _, col in ipairs(colDefs) do
 			makePart("EspelhoDagua", Vector3.new(54, 0.6, 18), Vector3.new(cx, 1.4, 104), Color3.fromRGB(70, 175, 228), Enum.Material.Glass, false)
 			buildingCount += 1
 		elseif special == "Shopping" then
-			-- Shopping de Osasco (Vila Yara / saída da Ponte Metálica — estilo Shopping União)
 			local cx, cz = 770, 162
 			makePart("CorpoShopping", Vector3.new(195, 34, 96), Vector3.new(cx, 18, cz), Color3.fromRGB(240, 242, 246), Enum.Material.SmoothPlastic, true)
 			makePart("PlatibandaShopping", Vector3.new(199, 3, 100), Vector3.new(cx, 36.5, cz), Color3.fromRGB(40, 92, 182), Enum.Material.Metal, false)
