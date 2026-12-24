@@ -235,6 +235,13 @@ RunService.Heartbeat:Connect(function(dt)
 	local isBraking = brakeKeyDown or (throttle < -0.1 and forwardSpeed > 8) or (throttle > 0.1 and forwardSpeed < -8)
 
 	if grounded then
+		local vMax = currentCar:GetAttribute("MaxSpeed") or MAX_SPEED
+		local vRev = currentCar:GetAttribute("ReverseSpeed") or REVERSE_SPEED
+		local vAccel = currentCar:GetAttribute("Accel") or ACCEL
+		local vTurn = currentCar:GetAttribute("TurnRate") or TURN_RATE
+		local vDriftTurn = currentCar:GetAttribute("DriftTurnRate") or DRIFT_TURN_RATE
+		local vBoost = currentCar:GetAttribute("BoostBonus") or 14
+
 		if isDrifting then
 			driftDuration += dt
 		else
@@ -243,7 +250,7 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		if boostTimer > 0 then boostTimer -= dt end
 
-		local topSpeed = boostTimer > 0 and (MAX_SPEED + 14) or MAX_SPEED
+		local topSpeed = boostTimer > 0 and (vMax + vBoost) or vMax
 
 		if brakeKeyDown then
 			if math.abs(forwardSpeed) < BRAKE_DECEL * dt then
@@ -252,11 +259,11 @@ RunService.Heartbeat:Connect(function(dt)
 				forwardSpeed -= math.sign(forwardSpeed) * BRAKE_DECEL * dt
 			end
 		elseif throttle > 0.05 then
-			local rate = forwardSpeed < 0 and BRAKE_DECEL or ACCEL
+			local rate = forwardSpeed < 0 and BRAKE_DECEL or vAccel
 			forwardSpeed = math.min(forwardSpeed + throttle * rate * dt, topSpeed)
 		elseif throttle < -0.05 then
-			local rate = forwardSpeed > 0 and BRAKE_DECEL or (ACCEL * 0.78)
-			forwardSpeed = math.max(forwardSpeed + throttle * rate * dt, -REVERSE_SPEED)
+			local rate = forwardSpeed > 0 and BRAKE_DECEL or (vAccel * 0.78)
+			forwardSpeed = math.max(forwardSpeed + throttle * rate * dt, -vRev)
 		else
 			if math.abs(forwardSpeed) < COAST_DECEL * dt then
 				forwardSpeed = 0
@@ -282,7 +289,7 @@ RunService.Heartbeat:Connect(function(dt)
 
 		local speedFactor = math.clamp(math.abs(forwardSpeed) / 22, 0, 1)
 		local dirSign = forwardSpeed >= -1 and 1 or -1
-		local turnRate = isDrifting and DRIFT_TURN_RATE or TURN_RATE
+		local turnRate = isDrifting and vDriftTurn or vTurn
 		local yawVel = -steer * turnRate * speedFactor * dirSign
 
 		local rollError = right.Y
