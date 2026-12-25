@@ -116,14 +116,14 @@ for _, span in ipairs({
 	addWalker(span[1], span[2], rng:NextNumber(8.2, 11.5))
 	addWalker(span[1] + Vector3.new(0, 0, -64), span[2] + Vector3.new(0, 0, -64), rng:NextNumber(8.2, 11.5))
 end
--- Praça da Catedral de Santo Antônio
-addWalker(Vector3.new(385, 1.1, 315), Vector3.new(475, 1.1, 315), 8.0)
-addWalker(Vector3.new(385, 1.1, 395), Vector3.new(475, 1.1, 395), 8.4)
-addWalker(Vector3.new(392, 1.1, 320), Vector3.new(392, 1.1, 390), 7.8)
--- Parque Ecológico Dionísio Alvarez
-addWalker(Vector3.new(-40, 1.2, 540), Vector3.new(110, 1.2, 540), 10.2)
-addWalker(Vector3.new(-35, 1.2, 620), Vector3.new(105, 1.2, 620), 9.6)
-addWalker(Vector3.new(-20, 1.2, 548), Vector3.new(-20, 1.2, 612), 8.8)
+-- Praça da Catedral de Santo Antônio (V7.5: 480, 265)
+addWalker(Vector3.new(438, 1.1, 226), Vector3.new(522, 1.1, 226), 8.0)
+addWalker(Vector3.new(438, 1.1, 304), Vector3.new(522, 1.1, 304), 8.4)
+addWalker(Vector3.new(444, 1.1, 232), Vector3.new(444, 1.1, 298), 7.8)
+-- Parque Ecológico Dionísio Alvarez (V7.5: -15, 615)
+addWalker(Vector3.new(-80, 1.2, 578), Vector3.new(55, 1.2, 578), 10.2)
+addWalker(Vector3.new(-75, 1.2, 652), Vector3.new(50, 1.2, 652), 9.6)
+addWalker(Vector3.new(-62, 1.2, 586), Vector3.new(-62, 1.2, 646), 8.8)
 -- Largo da Estação Osasco
 addWalker(Vector3.new(515, 1.0, -225), Vector3.new(605, 1.0, -225), 9.0)
 addWalker(Vector3.new(520, 1.0, -142), Vector3.new(600, 1.0, -142), 8.5)
@@ -176,7 +176,7 @@ local QUALITY_PRESETS = {
 	},
 }
 
-local currentQualityIdx = UserInputService.TouchEnabled and 1 or 2
+local currentQualityIdx = UserInputService.TouchEnabled and 1 or 3
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "CorreMalucoQualidadeHUD"
@@ -212,6 +212,10 @@ local function applyQualityPreset(key)
 	local sunRays = Lighting:FindFirstChild("OsascoSunRays")
 	if sunRays and sunRays:IsA("SunRaysEffect") then
 		sunRays.Enabled = preset.sunRays
+	end
+	local dof = Lighting:FindFirstChild("OsascoDOF")
+	if dof and dof:IsA("DepthOfFieldEffect") then
+		dof.Enabled = (key == "ALTO")
 	end
 	local atmo = Lighting:FindFirstChild("OsascoAtmosfera")
 	if atmo and atmo:IsA("Atmosphere") then
