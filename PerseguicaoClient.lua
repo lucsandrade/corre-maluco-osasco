@@ -1,38 +1,43 @@
--- Corre Maluco Osasco V3 — HUD de Estrelas de Bagunça + Flash de Radar (Client)
+-- Corre Maluco Osasco V4 — HUD de Estrelas de Bagunça + Flash de Radar (Client)
 -- Colar em: StarterPlayer > StarterPlayerScripts > LocalScript (nome sugerido: PerseguicaoClient)
--- Só aparece na tela quando você dispara um radar (zero poluição visual no modo normal!).
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local OsascoConfig = require(ReplicatedStorage:WaitForChild("OsascoConfig"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local chaseEvent = ReplicatedStorage:WaitForChild("CorreMalucoPerseguicaoEvent")
 
 local oldGui = playerGui:FindFirstChild("CorreMalucoPerseguicaoHUD")
-if oldGui then oldGui:Destroy() end
+if oldGui then
+	oldGui:Destroy()
+end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "CorreMalucoPerseguicaoHUD"
 gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
 gui.DisplayOrder = 15
 gui.Parent = playerGui
 
--- Flash rápido de câmera quando passa voando no radar
+-- Flash cobre 100% da tela (IgnoreGuiInset = true)
 local flashFrame = Instance.new("Frame")
 flashFrame.Size = UDim2.fromScale(1, 1)
 flashFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 flashFrame.BackgroundTransparency = 1
 flashFrame.BorderSizePixel = 0
 flashFrame.ZIndex = 10
+flashFrame:SetAttribute("NoAutoStroke", true)
 flashFrame.Parent = gui
 
--- Barra compacta de estrelas (aparece logo abaixo da barra do GPS só durante a perseguição)
+-- Barra de estrelas logo abaixo do GPS (y = 68)
 local starPill = Instance.new("TextLabel")
 starPill.Name = "BarraEstrelas"
-starPill.Size = UDim2.fromOffset(250, 30)
-starPill.Position = UDim2.new(0.5, -125, 0, 66)
+starPill.Size = UDim2.fromOffset(250, 28)
+starPill.Position = UDim2.new(0.5, -125, 0, 68)
 starPill.BackgroundColor3 = Color3.fromRGB(32, 18, 22)
 starPill.BackgroundTransparency = 0.12
 starPill.Font = Enum.Font.GothamBlack
@@ -40,12 +45,18 @@ starPill.TextColor3 = Color3.fromRGB(255, 215, 55)
 starPill.TextScaled = true
 starPill.Visible = false
 starPill.Parent = gui
-local spC = Instance.new("UICorner"); spC.CornerRadius = UDim.new(0, 10); spC.Parent = starPill
-local spS = Instance.new("UIStroke"); spS.Thickness = 2; spS.Color = Color3.fromRGB(245, 70, 70); spS.Parent = starPill
+local spC = Instance.new("UICorner")
+spC.CornerRadius = UDim.new(0, 10)
+spC.Parent = starPill
+local spS = Instance.new("UIStroke")
+spS.Thickness = 2
+spS.Color = Color3.fromRGB(245, 70, 70)
+spS.Parent = starPill
 
+-- Toast posicionado em y = 168 (não colide com FalaPassageiro em y=100 nem BannerEvento em y=130!)
 local toast = Instance.new("TextLabel")
-toast.Size = UDim2.fromOffset(400, 34)
-toast.Position = UDim2.new(0.5, -200, 0, 104)
+toast.Size = UDim2.fromOffset(400, 32)
+toast.Position = UDim2.new(0.5, -200, 0, 168)
 toast.BackgroundColor3 = Color3.fromRGB(20, 24, 32)
 toast.BackgroundTransparency = 0.12
 toast.Font = Enum.Font.GothamBlack
@@ -53,7 +64,9 @@ toast.TextColor3 = Color3.fromRGB(255, 225, 75)
 toast.TextScaled = true
 toast.Visible = false
 toast.Parent = gui
-local tC = Instance.new("UICorner"); tC.CornerRadius = UDim.new(0, 10); tC.Parent = toast
+local tC = Instance.new("UICorner")
+tC.CornerRadius = UDim.new(0, 10)
+tC.Parent = toast
 
 local stars = 0
 local timeLeft = 0
@@ -107,18 +120,6 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
--- Escala responsiva (PC + Celular)
-local uiScale = Instance.new("UIScale")
-uiScale.Parent = gui
-local function refreshScale()
-	local cam = workspace.CurrentCamera
-	if not cam then return end
-	local vp = cam.ViewportSize
-	uiScale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.62, 1.05)
-end
-refreshScale()
-if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(refreshScale)
-end
+OsascoConfig.SetupResponsiveHUD(gui, { applyStrokes = false })
 
-print("Corre Maluco: HUD de perseguicao pronto")
+print("Corre Maluco V4: HUD de perseguicao pronto")
