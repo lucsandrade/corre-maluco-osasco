@@ -223,10 +223,11 @@ function OsascoConfig.GetCptmZ(x)
 	return OsascoConfig.SamplePolylineZ(OsascoConfig.CPTM_LINE, x)
 end
 
-function OsascoConfig.GetNearestRoadPos(pos)
+function OsascoConfig.GetNearestRoadCF(pos)
 	local px, pz = pos.X, pos.Z
 	local bestDistSq = math.huge
 	local bestX, bestZ = -320, -240
+	local bestDirX, bestDirZ = 0.9944, 0.1053
 
 	for _, road in ipairs(OsascoConfig.ROADS) do
 		local pts = road.points
@@ -245,13 +246,22 @@ function OsascoConfig.GetNearestRoadPos(pos)
 					if dSq < bestDistSq then
 						bestDistSq = dSq
 						bestX, bestZ = cx, cz
+						local len = math.sqrt(lenSq)
+						if len > 0.01 then
+							bestDirX, bestDirZ = abx / len, abz / len
+						end
 					end
 				end
 			end
 		end
 	end
 
-	return Vector3.new(bestX, 4.5, bestZ)
+	local safePos = Vector3.new(bestX, 3.2, bestZ)
+	return CFrame.lookAt(safePos, safePos + Vector3.new(bestDirX, 0, bestDirZ))
+end
+
+function OsascoConfig.GetNearestRoadPos(pos)
+	return OsascoConfig.GetNearestRoadCF(pos).Position
 end
 
 OsascoConfig.JAIL = {
@@ -479,11 +489,11 @@ OsascoConfig.LOCATIONS = {
 	{ name = "Calçadão de Osasco (Rua Antônio Agu)", pos = Vector3.new(560, 1.0, -10) },
 	{ name = "Centro — Av. dos Autonomistas", pos = Vector3.new(480, 1.0, -110) },
 	{ name = "Prefeitura de Osasco (Bela Vista)", pos = Vector3.new(120, 1.0, 220) },
-	{ name = "Catedral de Santo Antônio", pos = Vector3.new(360, 1.0, 355) },
-	{ name = "Parque Ecológico Dionísio Alvarez", pos = Vector3.new(140, 1.0, 480) },
+	{ name = "Catedral de Santo Antônio", pos = Vector3.new(415, 1.0, 290) },
+	{ name = "Parque Ecológico Dionísio Alvarez", pos = Vector3.new(-15, 1.0, 495) },
 	{ name = "Shopping União de Osasco", pos = Vector3.new(980, 1.0, 380) },
-	{ name = "Estação Presidente Altino", pos = Vector3.new(1020, 1.0, -125) },
-	{ name = "Havan Osasco (Marginal)", pos = Vector3.new(1050, 1.0, -420) },
+	{ name = "Estação Presidente Altino", pos = Vector3.new(1020, 1.0, -165) },
+	{ name = "Havan Osasco (Marginal)", pos = Vector3.new(1050, 1.0, -395) },
 	{ name = "Rod. Castello Branco — Acesso Central", pos = Vector3.new(105, 1.0, -715) },
 	{ name = "Rod. Castello Branco — Acesso Km 18", pos = Vector3.new(-360, 1.0, -765) },
 	{ name = "Rochdale / Arena Osasco", pos = Vector3.new(610, 1.0, -860) },
