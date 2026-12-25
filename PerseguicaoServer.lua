@@ -75,7 +75,7 @@ local HORIZ_Z = OsascoConfig.ROAD_GRID.horizontalZ
 local VERT_X = OsascoConfig.ROAD_GRID.verticalX
 local LIMITS = OsascoConfig.MAP_LIMITS
 local JAIL = OsascoConfig.JAIL
-local BRIDGE_XS = { -480, 80, 1180 }
+local BRIDGE_XS = OsascoConfig.VIADUCT_XS or { -1010, 105, 580, 1050 }
 
 local function nearestValue(list, val)
 	local best = list[1]
@@ -91,14 +91,17 @@ local function nearestValue(list, val)
 end
 
 local function computeRoadSteerPos(fromPos, targetPos, rayParams)
-	-- Se a viatura e o jogador estão em lados opostos do Rio Tietê, usa um dos 3 viadutos!
-	if (fromPos.Z < -527) ~= (targetPos.Z < -527) then
+	-- Detecta lados opostos do Rio Tietê curvo real e direciona para o viaduto mais próximo!
+	local fromRiverZ = OsascoConfig.GetRiverZ(fromPos.X)
+	local targetRiverZ = OsascoConfig.GetRiverZ(targetPos.X)
+	if (fromPos.Z < fromRiverZ) ~= (targetPos.Z < targetRiverZ) then
 		local bestBridgeX = nearestValue(BRIDGE_XS, fromPos.X)
-		if math.abs(fromPos.X - bestBridgeX) >= 22 then
-			local approachZ = fromPos.Z < -527 and -690 or -250
+		local bRiverZ = OsascoConfig.GetRiverZ(bestBridgeX)
+		if math.abs(fromPos.X - bestBridgeX) >= 24 then
+			local approachZ = (fromPos.Z < fromRiverZ) and (bRiverZ - 145) or (bRiverZ + 145)
 			return Vector3.new(bestBridgeX, fromPos.Y, approachZ)
 		end
-		return Vector3.new(bestBridgeX, fromPos.Y, targetPos.Z < -527 and -690 or -250)
+		return Vector3.new(bestBridgeX, fromPos.Y, (targetPos.Z < targetRiverZ) and (bRiverZ - 145) or (bRiverZ + 145))
 	end
 
 	local flatFrom = Vector3.new(fromPos.X, fromPos.Y + 2.0, fromPos.Z)
@@ -216,9 +219,7 @@ local function startChase(player, reasonText, carPos, carLook, rayParams)
 
 	if not st.patrol or not st.patrol.Parent then
 		local rawSpawn = carPos - carLook * 95
-		local clampedX = math.clamp(rawSpawn.X, LIMITS.minX + 40, LIMITS.maxX - 40)
-		local clampedZ = math.clamp(rawSpawn.Z, LIMITS.minZ + 30, LIMITS.maxZ - 20)
-		local spawnPos = Vector3.new(clampedX, math.max(carPos.Y, 3.0), clampedZ)
+		local spawnPos = OsascoConfig.GetNearestRoadPos(rawSpawn)
 		spawnPos = Vector3.new(spawnPos.X, sampleRoadY(spawnPos, carPos.Y, rayParams), spawnPos.Z)
 		local model, gA, gV = createPatrolCar(player, spawnPos)
 		st.patrol = model
@@ -467,8 +468,8 @@ task.spawn(function()
 							end
 						end
 
-						-- (b) Invadir o Calçadão de carro (> 2.5s)
-						local inCalcadao = (p.X >= 458 and p.X <= 502 and p.Z >= 86 and p.Z <= 226)
+						-- (b) Invadir o Calçadão de Osasco de carro (> 2.5s)
+						local inCalcadao = (p.X >= 537 and p.X <= 583 and p.Z >= -145 and p.Z <= -65)
 						if inCalcadao then
 							st.calcadaoTime += dt
 							if st.calcadaoTime >= 1.0 and not st.calcadaoWarned then
