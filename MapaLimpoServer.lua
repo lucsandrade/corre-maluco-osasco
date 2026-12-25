@@ -4,21 +4,21 @@
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 
-Lighting.ClockTime = 16.3
-Lighting.Brightness = 2.4
-Lighting.OutdoorAmbient = Color3.fromRGB(115, 120, 130)
+Lighting.ClockTime = 16.5
+Lighting.Brightness = 2.5
+Lighting.GlobalShadows = true
+Lighting.OutdoorAmbient = Color3.fromRGB(118, 122, 134)
 
 local oldAtmo = Lighting:FindFirstChild("OsascoAtmosfera")
 if oldAtmo then oldAtmo:Destroy() end
 local atmo = Instance.new("Atmosphere")
 atmo.Name = "OsascoAtmosfera"
-atmo.Density = 0.24
-atmo.Offset = 0.2
-atmo.Color = Color3.fromRGB(220, 210, 195)
+atmo.Density = 0.22
+atmo.Offset = 0.25
+atmo.Color = Color3.fromRGB(235, 212, 182)
 atmo.Decay = Color3.fromRGB(165, 180, 205)
-atmo.Glare = 0.15
-atmo.Haze = 0.8
-atmo.Density = 0.22; atmo.Offset = 0.25; atmo.Color = Color3.fromRGB(235, 212, 182); atmo.Glare = 0.25; atmo.Haze = 0.9
+atmo.Glare = 0.25
+atmo.Haze = 0.9
 atmo.Parent = Lighting
 for _, fxName in ipairs({ "OsascoBloom", "OsascoSunRays", "OsascoColor" }) do
 	local oldFx = Lighting:FindFirstChild(fxName)
@@ -107,11 +107,21 @@ local function makeTree(x, z, scale)
 	makePart("CopaArvore", Vector3.new(8.2 * s, 7.0 * s, 8.2 * s), Vector3.new(x, 1 + 9.2 * s, z), Color3.fromRGB(56, 152, 70), Enum.Material.SmoothPlastic, nil, false)
 end
 
-local function makeStreetLight(x, z)
+local function makeStreetLight(x, z, addPointLight)
 	makePart("PosteLuz", Vector3.new(0.85, 16, 0.85), Vector3.new(x, 9, z), Color3.fromRGB(88, 94, 104), Enum.Material.Metal, nil, false)
 	makePart("BracoLuz", Vector3.new(0.65, 0.65, 9), Vector3.new(x, 17, z), Color3.fromRGB(88, 94, 104), Enum.Material.Metal, nil, false)
 	makePart("Luminaria", Vector3.new(1.3, 0.5, 2.4), Vector3.new(x, 16.6, z - 4.1), Color3.fromRGB(255, 240, 190), Enum.Material.Neon, nil, false)
-	makePart("Luminaria", Vector3.new(1.3, 0.5, 2.4), Vector3.new(x, 16.6, z + 4.1), Color3.fromRGB(255, 240, 190), Enum.Material.Neon, nil, false)
+	local lum2 = makePart("Luminaria", Vector3.new(1.3, 0.5, 2.4), Vector3.new(x, 16.6, z + 4.1), Color3.fromRGB(255, 240, 190), Enum.Material.Neon, nil, false)
+	if addPointLight then
+		local pl = Instance.new("PointLight")
+		pl.Name = "LuzPoste"
+		pl.Brightness = 1.35
+		pl.Range = 38
+		pl.Shadows = false
+		pl.Color = Color3.fromRGB(255, 232, 185)
+		pl:SetAttribute("VisualLight", true)
+		pl.Parent = lum2
+	end
 end
 
 local function makeTrafficLight(x, z)
@@ -249,8 +259,8 @@ for i = 1, #verticalXs - 1 do
 	if len > 30 then
 		local midX = (x1 + x2) / 2
 		makePart("CanteiroAutonomistas", Vector3.new(len, 1.15, 5.2), Vector3.new(midX, 0.98, 40), Color3.fromRGB(78, 168, 88), Enum.Material.Grass, nil, false)
-		makeStreetLight(midX - len * 0.25, 40)
-		makeStreetLight(midX + len * 0.25, 40)
+		makeStreetLight(midX - len * 0.25, 40, i % 2 == 1)
+		makeStreetLight(midX + len * 0.25, 40, false)
 		makeTree(midX, 40, 1.05)
 		makeTree(midX - len * 0.38, 40, 0.95)
 		makeTree(midX + len * 0.38, 40, 0.95)
@@ -290,7 +300,10 @@ for _, c in ipairs(colDefs) do
 	for _, r in ipairs(rowDefs) do
 		local cz = (r.z1 + r.z2) / 2
 		local sz = r.z2 - r.z1
-		makePart("BaseQuarteirao", Vector3.new(sx, 1.0, sz), Vector3.new(cx, 0.5, cz), Color3.fromRGB(190, 196, 182), Enum.Material.Concrete, nil, true)
+		-- Evita Z-fighting com o piso dedicado CalcadaoBase (quarteirão 6,2)
+		if not (math.abs(cx - 480) < 10 and math.abs(cz - 155.5) < 10) then
+			makePart("BaseQuarteirao", Vector3.new(sx, 1.0, sz), Vector3.new(cx, 0.5, cz), Color3.fromRGB(190, 196, 182), Enum.Material.Concrete, nil, true)
+		end
 	end
 end
 
@@ -303,7 +316,7 @@ local calcMidZ = (calcZ1 + calcZ2) / 2
 local calcLen = calcZ2 - calcZ1
 
 -- Piso liso de concreto cinza claro + faixa central + grelha metálica de drenagem (marca registrada!)
-makePart("CalcadaoBase", Vector3.new(216, 1.0, calcLen), Vector3.new(calcX, 0.55, calcMidZ), Color3.fromRGB(186, 188, 192), Enum.Material.Concrete, nil, true)
+makePart("CalcadaoBase", Vector3.new(224, 1.04, calcLen), Vector3.new(calcX, 0.52, calcMidZ), Color3.fromRGB(186, 188, 192), Enum.Material.Concrete, nil, true)
 makePart("CalcadaoFaixaCentro", Vector3.new(12, 0.14, calcLen), Vector3.new(calcX, 1.08, calcMidZ), Color3.fromRGB(156, 158, 164), Enum.Material.Concrete, nil, false)
 makePart("GrelhaCentral", Vector3.new(2.2, 0.18, calcLen - 4), Vector3.new(calcX, 1.12, calcMidZ), Color3.fromRGB(58, 62, 68), Enum.Material.DiamondPlate, nil, false)
 
@@ -342,8 +355,18 @@ for idx, bz in ipairs(bayZs) do
 
 	-- Treliça transversal ligando os dois lados + luminárias brancas no teto (sem brilho estourado)
 	makeBeam(Vector3.new(calcX - colOffset - 4, canopyY - 0.5, bz), Vector3.new(calcX + colOffset + 4, canopyY - 0.5, bz), 0.85, Color3.fromRGB(215, 220, 226))
-	makePart("LuzTetoCalc", Vector3.new(2.6, 0.4, 2.6), Vector3.new(calcX - 6, canopyY - 1.0, bz), Color3.fromRGB(255, 246, 225), Enum.Material.Neon, nil, false)
+	local l1 = makePart("LuzTetoCalc", Vector3.new(2.6, 0.4, 2.6), Vector3.new(calcX - 6, canopyY - 1.0, bz), Color3.fromRGB(255, 246, 225), Enum.Material.Neon, nil, false)
 	makePart("LuzTetoCalc", Vector3.new(2.6, 0.4, 2.6), Vector3.new(calcX + 6, canopyY - 1.0, bz), Color3.fromRGB(255, 246, 225), Enum.Material.Neon, nil, false)
+	if idx % 2 == 0 then
+		local pl = Instance.new("PointLight")
+		pl.Name = "LuzCalcadao"
+		pl.Brightness = 1.4
+		pl.Range = 36
+		pl.Shadows = false
+		pl.Color = Color3.fromRGB(255, 238, 205)
+		pl:SetAttribute("VisualLight", true)
+		pl.Parent = l1
+	end
 
 	-- Placa de cobertura metálica entre módulos (com pequena folga de respiro como na foto)
 	if idx < #bayZs then
@@ -532,7 +555,17 @@ for i = 0, archSegs - 1 do
 	if i >= 4 and i <= archSegs - 4 and i % 2 == 0 then
 		local pL = archPoint(-1, t1)
 		local pR = archPoint(1, t1)
-		makePart("TravaArcoPonte", Vector3.new((pR - pL).Magnitude, 1.6, 1.6), (pL + pR) / 2, Color3.fromRGB(245, 190, 35), Enum.Material.Metal, nil, false)
+		local trava = makePart("TravaArcoPonte", Vector3.new((pR - pL).Magnitude, 1.6, 1.6), (pL + pR) / 2, Color3.fromRGB(245, 190, 35), Enum.Material.Metal, nil, false)
+		if i == 8 then
+			local pl = Instance.new("PointLight")
+			pl.Name = "LuzPonte"
+			pl.Brightness = 1.6
+			pl.Range = 55
+			pl.Shadows = false
+			pl.Color = Color3.fromRGB(255, 215, 110)
+			pl:SetAttribute("VisualLight", true)
+			pl.Parent = trava
+		end
 	end
 end
 
