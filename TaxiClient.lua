@@ -282,6 +282,94 @@ sumComment.TextColor3 = Color3.fromRGB(255, 235, 170)
 sumComment.TextScaled = true
 sumComment.Parent = summaryFrame
 
+-- Novo UID dedicado de Dinheiro (acima do botão GARAGEM) + pop-up animado +R$ / -R$
+local moneyCard = Instance.new("Frame")
+moneyCard.Name = "PainelDinheiro"
+moneyCard.Size = UDim2.fromOffset(146, 50)
+moneyCard.Position = UDim2.new(1, -160, 0.30, -58)
+moneyCard.BackgroundColor3 = Color3.fromRGB(16, 22, 30)
+moneyCard.BackgroundTransparency = 0.08
+moneyCard.Parent = gui
+local mcCorner = Instance.new("UICorner")
+mcCorner.CornerRadius = UDim.new(0, 12)
+mcCorner.Parent = moneyCard
+
+local moneyValueLabel = Instance.new("TextLabel")
+moneyValueLabel.Name = "ValorDinheiro"
+moneyValueLabel.Size = UDim2.new(1, -14, 0, 28)
+moneyValueLabel.Position = UDim2.fromOffset(7, 3)
+moneyValueLabel.BackgroundTransparency = 1
+moneyValueLabel.Font = Enum.Font.GothamBlack
+moneyValueLabel.TextXAlignment = Enum.TextXAlignment.Right
+moneyValueLabel.TextColor3 = Color3.fromRGB(95, 245, 138)
+moneyValueLabel.TextScaled = true
+moneyValueLabel.Text = "💵 R$ 0"
+moneyValueLabel.Parent = moneyCard
+
+local moneySubLabel = Instance.new("TextLabel")
+moneySubLabel.Name = "SubDinheiro"
+moneySubLabel.Size = UDim2.new(1, -14, 0, 16)
+moneySubLabel.Position = UDim2.fromOffset(7, 30)
+moneySubLabel.BackgroundTransparency = 1
+moneySubLabel.Font = Enum.Font.GothamBold
+moneySubLabel.TextXAlignment = Enum.TextXAlignment.Right
+moneySubLabel.TextColor3 = Color3.fromRGB(220, 232, 248)
+moneySubLabel.TextScaled = true
+moneySubLabel.Text = "🚕 0 corridas"
+moneySubLabel.Parent = moneyCard
+
+local function spawnMoneyDelta(delta)
+	if delta == 0 then return end
+	local pop = Instance.new("TextLabel")
+	pop.Size = UDim2.fromOffset(110, 24)
+	pop.Position = UDim2.new(1, -142, 0.30, -84)
+	pop.BackgroundTransparency = 1
+	pop.Font = Enum.Font.GothamBlack
+	pop.TextXAlignment = Enum.TextXAlignment.Right
+	pop.TextScaled = true
+	pop.TextStrokeTransparency = 0.25
+	pop.Text = delta > 0 and ("+R$ " .. tostring(delta)) or ("-R$ " .. tostring(math.abs(delta)))
+	pop.TextColor3 = delta > 0 and Color3.fromRGB(100, 255, 145) or Color3.fromRGB(255, 95, 85)
+	pop:SetAttribute("NoAutoStroke", true)
+	pop.Parent = gui
+
+	task.spawn(function()
+		for i = 1, 20 do
+			if not pop.Parent then break end
+			pop.Position = UDim2.new(1, -142, 0.30, -84 - i * 1.4)
+			pop.TextTransparency = i / 20
+			pop.TextStrokeTransparency = 0.25 + (i / 20) * 0.75
+			task.wait(0.05)
+		end
+		if pop.Parent then pop:Destroy() end
+	end)
+end
+
+task.spawn(function()
+	local ls = player:WaitForChild("leaderstats", 15)
+	if not ls then return end
+	local money = ls:WaitForChild("Dinheiro", 10)
+	local rides = ls:WaitForChild("Corridas", 10)
+	local combo = ls:WaitForChild("Combo", 10)
+	local lastMoney = money and money.Value or 0
+	local function refresh()
+		local m = money and money.Value or 0
+		local r = rides and rides.Value or 0
+		local c = combo and combo.Value or 0
+		moneyValueLabel.Text = "💵 R$ " .. tostring(m)
+		local comboStr = c >= 2 and (" • 🔥x" .. tostring(c)) or ""
+		moneySubLabel.Text = string.format("🚕 %d corridas%s", r, comboStr)
+		if m ~= lastMoney then
+			spawnMoneyDelta(m - lastMoney)
+			lastMoney = m
+		end
+	end
+	if money then money.Changed:Connect(refresh) end
+	if rides then rides.Changed:Connect(refresh) end
+	if combo then combo.Changed:Connect(refresh) end
+	refresh()
+end)
+
 -- Minimapa usando bounds de OsascoConfig
 local mapFrame = Instance.new("Frame")
 mapFrame.Name = "MinimapaOsasco"
@@ -417,6 +505,7 @@ taxiEvent.OnClientEvent:Connect(function(data)
 			local tag = mType == "vip" and "💎 VIP: " or (mType == "dogao" and "🌭 " or "PASSAGEIRO: ")
 			buildLocalMarker(targetPos, true, tag .. (data.passengerName or "") .. "\n" .. (data.targetName or ""), data.shirtColor, accent)
 		else
+			OsascoConfig.PlaySFX("MoedaPickup", 0.35, 1.15)
 			buildLocalMarker(targetPos, false, "DESTINO\n" .. (data.targetName or ""), nil, accent)
 		end
 
@@ -424,6 +513,7 @@ taxiEvent.OnClientEvent:Connect(function(data)
 		summaryNonce += 1
 		local myNonce = summaryNonce
 		if data.success then
+			OsascoConfig.PlaySFX("DinheiroCash", 0.5, 1.0)
 			local comboTag = (data.combo or 0) >= 2 and (" (COMBO x" .. tostring(data.combo) .. "!)") or ""
 			sumTitle.Text = "CORRIDA CONCLUÍDA! +R$ " .. tostring(data.totalPay)
 			sumTitle.TextColor3 = Color3.fromRGB(95, 240, 130)
@@ -490,7 +580,12 @@ RunService.RenderStepped:Connect(function(dt)
 
 	local flatDelta = Vector3.new(targetPos.X - refPos.X, 0, targetPos.Z - refPos.Z)
 	local flatDist = flatDelta.Magnitude
-	distLabel.Text = tostring(math.floor(flatDist / 3.5)) .. " m"
+	local distM = math.floor(flatDist / 3.5)
+	if flatDist <= 28 then
+		distLabel.Text = string.format("🎯 %d m — PARE AQUI!", distM)
+	else
+		distLabel.Text = tostring(distM) .. " m"
+	end
 	local puNow, pvNow = worldToMap(refPos.X, refPos.Z)
 	playerDot.Position = UDim2.fromScale(puNow, pvNow)
 	local tuNow, tvNow = worldToMap(targetPos.X, targetPos.Z)
@@ -500,16 +595,62 @@ RunService.RenderStepped:Connect(function(dt)
 	local pulse = 10 + math.sin(os.clock() * 6) * 2.5
 	targetDot.Size = UDim2.fromOffset(pulse, pulse)
 
+	-- GPS com aviso antecipado de curva na grade de Osasco ("DIREITA EM 45m" / "ESQUERDA EM 30m")
+	local aimTarget = targetPos
+	local earlyTurnText = nil
+	if refForward.Magnitude > 0.01 and flatDist > 35 then
+		local fwd = refForward.Unit
+		local onHorizontal = math.abs(fwd.X) >= math.abs(fwd.Z)
+		local hList = OsascoConfig.ROAD_GRID.horizontalZ
+		local vList = OsascoConfig.ROAD_GRID.verticalX
+		if onHorizontal and math.abs(targetPos.Z - refPos.Z) > 70 then
+			-- Encontra o próximo cruzamento vertical à frente que aproxima do destino
+			local bestX, bestDist = nil, math.huge
+			for _, vx in ipairs(vList) do
+				local along = (vx - refPos.X) * (fwd.X >= 0 and 1 or -1)
+				if along >= 24 and along <= 340 and math.abs(targetPos.X - vx) < math.abs(targetPos.X - refPos.X) + 90 then
+					if along < bestDist then bestDist = along; bestX = vx end
+				end
+			end
+			if bestX then
+				local turnDir = Vector3.new(0, 0, targetPos.Z > refPos.Z and 1 or -1)
+				local crossY = fwd.X * turnDir.Z - fwd.Z * turnDir.X
+				local turnWord = crossY > 0 and "➡\nDIREITA" or "⬅\nESQUERDA"
+				earlyTurnText = string.format("%s\nEM %dm", turnWord, math.max(5, math.floor(bestDist / 3.5)))
+				if bestDist <= 190 then aimTarget = Vector3.new(bestX, refPos.Y, refPos.Z) end
+			end
+		elseif (not onHorizontal) and math.abs(targetPos.X - refPos.X) > 70 then
+			local bestZ, bestDist = nil, math.huge
+			for _, hz in ipairs(hList) do
+				local along = (hz - refPos.Z) * (fwd.Z >= 0 and 1 or -1)
+				if along >= 24 and along <= 340 and math.abs(targetPos.Z - hz) < math.abs(targetPos.Z - refPos.Z) + 90 then
+					if along < bestDist then bestDist = along; bestZ = hz end
+				end
+			end
+			if bestZ then
+				local turnDir = Vector3.new(targetPos.X > refPos.X and 1 or -1, 0, 0)
+				local crossY = fwd.X * turnDir.Z - fwd.Z * turnDir.X
+				local turnWord = crossY > 0 and "➡\nDIREITA" or "⬅\nESQUERDA"
+				earlyTurnText = string.format("%s\nEM %dm", turnWord, math.max(5, math.floor(bestDist / 3.5)))
+				if bestDist <= 190 then aimTarget = Vector3.new(refPos.X, refPos.Y, bestZ) end
+			end
+		end
+	end
+
 	if flatDist > 2 then
 		local bob = math.sin(os.clock() * 4.5) * 0.45
 		local arrowPos = Vector3.new(refPos.X, refPos.Y + hoverHeight + bob, refPos.Z)
-		local baseCF = CFrame.lookAt(arrowPos, Vector3.new(targetPos.X, arrowPos.Y, targetPos.Z))
+		local baseCF = CFrame.lookAt(arrowPos, Vector3.new(aimTarget.X, arrowPos.Y, aimTarget.Z))
 		for _, item in ipairs(arrowParts) do
 			item.part.CFrame = baseCF * item.offset
 		end
 	end
 
-	if refForward.Magnitude > 0.01 and flatDist > 2 then
+	if flatDist <= 28 then
+		dirBadge.Text = "🎯\nCHEGANDO"
+	elseif earlyTurnText then
+		dirBadge.Text = earlyTurnText
+	elseif refForward.Magnitude > 0.01 and flatDist > 2 then
 		local fwd = refForward.Unit
 		local dir = flatDelta.Unit
 		local dot = math.clamp(fwd:Dot(dir), -1, 1)
