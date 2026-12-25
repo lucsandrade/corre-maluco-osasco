@@ -64,8 +64,8 @@ end
 local function getSpawnPosForSlot(slot)
 	local row = math.floor((slot - 1) / 4)
 	local col = (slot - 1) % 4
-	local x = -760 + (col - 1.5) * 13
-	local z = 102 + row * 22
+	local x = -335 + (col - 1.5) * 14
+	local z = -225 + row * 16
 	return Vector3.new(x, 4.2, z)
 end
 
@@ -238,6 +238,7 @@ local function createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
 	chassis.CFrame = baseCF
 	chassis.Color = Color3.fromRGB(248, 198, 28)
 	chassis.Material = Enum.Material.SmoothPlastic
+	chassis.Reflectance = 0.22
 	chassis.CanCollide = true
 	chassis.CustomPhysicalProperties = PhysicalProperties.new(1.0, 0.01, 0.0, 100, 100)
 	chassis.TopSurface = Enum.SurfaceType.Smooth
@@ -333,6 +334,23 @@ local function createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
 
 	local plate = weldPart(model, chassis, "PlacaCarro", Vector3.new(2.4, 0.7, 0.2), CFrame.new(0, -0.1, chSize.Z / 2 + 0.15), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false, true)
 	addLabel(plate, Enum.NormalId.Back, "OSA-18", Color3.fromRGB(20, 45, 110))
+
+	-- Detalhes 3D extras (grade frontal, retrovisores, escapamento duplo e painel/volante)
+	if vId ~= "moto" then
+		weldPart(model, chassis, "GradeFrontal", Vector3.new(chSize.X * 0.56, 0.65, 0.22), CFrame.new(0, -0.08, -chSize.Z / 2 - 0.12), Color3.fromRGB(30, 32, 38), Enum.Material.DiamondPlate, nil, false, true)
+		for _, sx in ipairs({ -chSize.X / 2 - 0.45, chSize.X / 2 + 0.45 }) do
+			weldPart(model, chassis, "Retrovisor", Vector3.new(0.85, 0.45, 0.55), CFrame.new(sx, 1.55, -chSize.Z * 0.16), Color3.fromRGB(36, 38, 44), Enum.Material.Metal, nil, false, true)
+		end
+		for _, ex in ipairs({ -chSize.X * 0.26, chSize.X * 0.26 }) do
+			local pipe = weldPart(model, chassis, "Escapamento", Vector3.new(0.55, 0.42, 0.42), CFrame.new(ex, -0.68, chSize.Z / 2 + 0.16) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(165, 172, 182), Enum.Material.Metal, Enum.PartType.Cylinder, false, true)
+			pipe.Reflectance = 0.35
+		end
+		weldPart(model, chassis, "PainelInterno", Vector3.new(chSize.X * 0.72, 0.65, 1.1), CFrame.new(0, 1.55, seatZ - 1.65), Color3.fromRGB(28, 30, 36), Enum.Material.SmoothPlastic, nil, false, true)
+		local wheel = weldPart(model, chassis, "Volante", Vector3.new(0.25, 1.25, 1.25), CFrame.new(0, 1.85, seatZ - 1.05) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(48, 52, 60), Enum.Material.Metal, Enum.PartType.Cylinder, false, true)
+		wheel.Reflectance = 0.15
+	else
+		weldPart(model, chassis, "Escapamento", Vector3.new(0.95, 0.42, 0.42), CFrame.new(1.05, -0.35, chSize.Z / 2 - 0.8) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(175, 180, 190), Enum.Material.Metal, Enum.PartType.Cylinder, false, true)
+	end
 
 	local seat = Instance.new("VehicleSeat")
 	seat.Name = "DriverSeat"
@@ -768,10 +786,9 @@ carEvent.OnServerEvent:Connect(function(player, action)
 	end
 end)
 
--- Guarda anti-queda global no servidor (recupera carro se cair abaixo de Y = -2 ou sair dos limites)
+-- Guarda anti-queda global no servidor (usa OsascoConfig.GetNearestRoadPos nas curvas reais!)
 task.spawn(function()
 	local limits = OsascoConfig.MAP_LIMITS
-	local hZ = OsascoConfig.ROAD_GRID.horizontalZ
 	while carsFolder.Parent do
 		task.wait(0.35)
 		for _, car in pairs(playerCars) do
@@ -780,16 +797,10 @@ task.spawn(function()
 				if ch then
 					local p = ch.Position
 					if p.Y < -2 or p.X < limits.minX - 6 or p.X > limits.maxX + 6 or p.Z < limits.minZ - 6 or p.Z > limits.maxZ + 6 then
-						local clampedX = math.clamp(p.X, limits.minX + 24, limits.maxX - 24)
-						local bestZ = hZ[1]
-						local bestD = math.abs(p.Z - bestZ)
-						for i = 2, #hZ do
-							local d = math.abs(p.Z - hZ[i])
-							if d < bestD then bestD = d; bestZ = hZ[i] end
-						end
+						local safePos = OsascoConfig.GetNearestRoadPos(p)
 						ch.AssemblyLinearVelocity = Vector3.zero
 						ch.AssemblyAngularVelocity = Vector3.zero
-						car:PivotTo(CFrame.new(clampedX, 4.8, math.clamp(bestZ, limits.minZ + 24, limits.maxZ - 24)))
+						car:PivotTo(CFrame.new(safePos.X, math.max(safePos.Y, 4.8), safePos.Z))
 					end
 				end
 			end
