@@ -274,12 +274,18 @@ local function createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
 		local wheelX, wheelY, wheelZ, wheelDiam, trailY = 3.2, -1.1, 4.5, 2.6, -2.1
 		if vId == "moto" then
 			wheelX, wheelY, wheelZ, wheelDiam, trailY = 1.4, -1.0, 3.0, 2.3, -1.8
+			seatY, seatZ = 0.45, 0.2
 		elseif vId == "esportivo" then
 			wheelX, wheelY, wheelZ, wheelDiam, trailY = 3.2, -0.95, 4.6, 2.5, -1.9
+			seatY, seatZ = -0.75, 0.5
 		elseif vId == "camionete" then
 			wheelX, wheelY, wheelZ, wheelDiam, trailY = 3.4, -1.4, 4.9, 3.1, -2.6
+			seatY, seatZ = -0.15, -0.2
 		elseif vId == "onibus" then
 			wheelX, wheelY, wheelZ, wheelDiam, trailY = 2.8, -1.5, 7.6, 3.0, -2.7
+			seatY, seatZ = 0.10, -8.2
+		else
+			seatY, seatZ = -0.55, 0.2
 		end
 
 		-- Apenas esferas físicas invisíveis + drift trails (sem rodas cilíndricas blocadas!)
@@ -341,20 +347,33 @@ local function createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
 
 		local halfW = shell:GetAttribute("HalfWidth") or (chSize.X * 0.45)
 		local halfL = shell:GetAttribute("HalfLength") or (chSize.Z * 0.5)
-		addHeadlightsAndTaillights(model, chassis, math.max(halfW * 0.65, 0.5), yOffset - halfH * 0.12, -halfL - 0.05, halfL + 0.05)
+		-- Faróis invisíveis embutidos + lanternas finas rente ao para-choque (só acendem forte ao frear!)
+		for _, sx in ipairs({ -math.max(halfW * 0.62, 0.4), math.max(halfW * 0.62, 0.4) }) do
+			local farol = weldPart(model, chassis, "Farol", Vector3.new(0.4, 0.3, 0.2), CFrame.new(sx, yOffset - halfH * 0.18, -halfL + 0.25), Color3.fromRGB(255, 248, 215), Enum.Material.SmoothPlastic, nil, false, true)
+			farol.Transparency = 1
+			local spot = Instance.new("SpotLight")
+			spot.Face = Enum.NormalId.Front
+			spot.Range = 46
+			spot.Angle = 50
+			spot.Brightness = 1.6
+			spot.Color = Color3.fromRGB(255, 244, 212)
+			spot.Parent = farol
+			farol:SetAttribute("VisualLightHost", true)
+			weldPart(model, chassis, "Lanterna", Vector3.new(0.75, 0.24, 0.10), CFrame.new(sx * 0.96, yOffset - halfH * 0.10, halfL - 0.12), Color3.fromRGB(130, 22, 22), Enum.Material.SmoothPlastic, nil, false, true)
+		end
 
 		if vId == "taxi" then
-			local signTop = weldPart(model, chassis, "LuminosoTaxi", Vector3.new(3.6, 0.9, 1.3), CFrame.new(0, yOffset + halfH + 0.35, 0.4), Color3.fromRGB(255, 232, 95), Enum.Material.Neon, nil, false, true)
+			local signTop = weldPart(model, chassis, "LuminosoTaxi", Vector3.new(2.3, 0.55, 0.85), CFrame.new(0, yOffset + halfH + 0.15, 0.2), Color3.fromRGB(245, 205, 45), Enum.Material.SmoothPlastic, nil, false, true)
 			signTop:SetAttribute("SkinRole", "Sign")
 			addLabel(signTop, Enum.NormalId.Front, "CORRE MALUCO", Color3.fromRGB(25, 25, 25))
 			addLabel(signTop, Enum.NormalId.Back, "CORRE MALUCO", Color3.fromRGB(25, 25, 25))
 		elseif vId == "onibus" then
-			local letreiro = weldPart(model, chassis, "LuminosoTaxi", Vector3.new(4.2, 0.8, 0.25), CFrame.new(0, yOffset + halfH - 0.7, -halfL - 0.05), Color3.fromRGB(255, 225, 65), Enum.Material.Neon, nil, false, true)
+			local letreiro = weldPart(model, chassis, "LuminosoTaxi", Vector3.new(3.8, 0.68, 0.18), CFrame.new(0, yOffset + halfH - 0.7, -halfL + 0.06), Color3.fromRGB(245, 205, 45), Enum.Material.SmoothPlastic, nil, false, true)
 			letreiro:SetAttribute("SkinRole", "Sign")
 			addLabel(letreiro, Enum.NormalId.Front, "CORRE OSASCO", Color3.fromRGB(20, 20, 20))
 		end
 
-		local plate = weldPart(model, chassis, "PlacaCarro", Vector3.new(2.2, 0.6, 0.18), CFrame.new(0, yOffset - halfH * 0.35, halfL + 0.08), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false, true)
+		local plate = weldPart(model, chassis, "PlacaCarro", Vector3.new(1.8, 0.48, 0.10), CFrame.new(0, yOffset - halfH * 0.22, halfL - 0.04), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false, true)
 		addLabel(plate, Enum.NormalId.Back, "OSA-18", Color3.fromRGB(20, 45, 110))
 
 	elseif vId == "moto" then
