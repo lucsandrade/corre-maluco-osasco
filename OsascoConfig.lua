@@ -106,7 +106,7 @@ OsascoConfig.ROADS = {
 		kind = "highway",
 		width = 52,
 		color = Color3.fromRGB(228, 178, 52),
-		points = { { -1120, 880 }, { -1090, 420 }, { -1040, -60 }, { -1015, -460 }, { -980, -860 } },
+		points = { { -1120, 880 }, { -1090, 420 }, { -1040, -60 }, { -1010, -460 }, { -1010, -860 } },
 	},
 	{
 		id = "CastelloBranco_SP280",
@@ -114,7 +114,7 @@ OsascoConfig.ROADS = {
 		kind = "highway",
 		width = 64,
 		color = Color3.fromRGB(52, 158, 92),
-		points = { { -1240, -860 }, { -820, -830 }, { -360, -765 }, { 105, -715 }, { 580, -665 }, { 1050, -645 }, { 1340, -685 } },
+		points = { { -1240, -860 }, { -820, -830 }, { -360, -765 }, { 105, -715 }, { 580, -670 }, { 1050, -675 }, { 1340, -685 } },
 	},
 	{
 		id = "Av_Autonomistas",
@@ -130,7 +130,7 @@ OsascoConfig.ROADS = {
 		kind = "street",
 		width = 34,
 		color = Color3.fromRGB(108, 116, 128),
-		points = { { -160, -435 }, { 105, -445 }, { 360, -435 }, { 580, -420 }, { 960, -440 }, { 1220, -380 } },
+		points = { { -160, -425 }, { 105, -430 }, { 360, -425 }, { 580, -405 }, { 960, -415 }, { 1220, -375 } },
 	},
 	{
 		id = "Corredor_Central",
@@ -138,7 +138,7 @@ OsascoConfig.ROADS = {
 		kind = "avenue",
 		width = 38,
 		color = Color3.fromRGB(132, 140, 152),
-		points = { { 105, -940 }, { 105, -715 }, { 105, -445 }, { 105, -195 }, { 120, 120 }, { 140, 480 }, { 160, 860 } },
+		points = { { 105, -940 }, { 105, -715 }, { 105, -430 }, { 105, -195 }, { 120, 120 }, { 140, 480 }, { 160, 860 } },
 	},
 	{
 		id = "Av_Brasil_Bonfim",
@@ -146,7 +146,7 @@ OsascoConfig.ROADS = {
 		kind = "avenue",
 		width = 38,
 		color = Color3.fromRGB(132, 140, 152),
-		points = { { 610, -940 }, { 580, -665 }, { 580, -420 }, { 560, -180 }, { 560, 80 }, { 580, 440 }, { 600, 840 } },
+		points = { { 610, -940 }, { 580, -670 }, { 580, -405 }, { 560, -180 }, { 560, 80 }, { 580, 440 }, { 600, 840 } },
 	},
 	{
 		id = "Corredor_Altino_Uniao",
@@ -154,7 +154,7 @@ OsascoConfig.ROADS = {
 		kind = "avenue",
 		width = 36,
 		color = Color3.fromRGB(132, 140, 152),
-		points = { { 1060, -920 }, { 1050, -645 }, { 1050, -420 }, { 1020, -175 }, { 995, 120 }, { 980, 380 }, { 960, 820 } },
+		points = { { 1060, -920 }, { 1050, -675 }, { 1050, -405 }, { 1020, -175 }, { 995, 120 }, { 980, 380 }, { 960, 820 } },
 	},
 	{
 		id = "Av_Hildebrando_Feijo",
@@ -267,7 +267,7 @@ end
 OsascoConfig.JAIL = {
 	cellPos = Vector3.new(362, 4.2, -385),
 	releasePos = Vector3.new(320, 3.5, -418),
-	carPos = Vector3.new(280, 4.2, -432),
+	carPos = Vector3.new(280, 4.2, -425),
 	triggerPos = Vector3.new(320, 3.0, -425),
 	bailCost = 60,
 }
@@ -484,7 +484,7 @@ OsascoConfig.LOCATIONS = {
 	{ name = "UNIFESP Campus Osasco", pos = Vector3.new(-720, 1.0, 120) },
 	{ name = "Cidade das Flores", pos = Vector3.new(-640, 1.0, 450) },
 	{ name = "MercadoCar (Industrial Centro)", pos = Vector3.new(105, 1.0, -265) },
-	{ name = "1º DP / Av. das Nações Unidas", pos = Vector3.new(320, 1.0, -435) },
+	{ name = "1º DP / Av. das Nações Unidas", pos = Vector3.new(320, 1.0, -425) },
 	{ name = "Estação Osasco (Largo)", pos = Vector3.new(560, 1.0, -180) },
 	{ name = "Calçadão de Osasco (Rua Antônio Agu)", pos = Vector3.new(560, 1.0, -10) },
 	{ name = "Centro — Av. dos Autonomistas", pos = Vector3.new(480, 1.0, -110) },
@@ -493,7 +493,7 @@ OsascoConfig.LOCATIONS = {
 	{ name = "Parque Ecológico Dionísio Alvarez", pos = Vector3.new(-15, 1.0, 495) },
 	{ name = "Shopping União de Osasco", pos = Vector3.new(980, 1.0, 380) },
 	{ name = "Estação Presidente Altino", pos = Vector3.new(1020, 1.0, -165) },
-	{ name = "Havan Osasco (Marginal)", pos = Vector3.new(1050, 1.0, -395) },
+	{ name = "Havan Osasco (Marginal)", pos = Vector3.new(1050, 1.0, -405) },
 	{ name = "Rod. Castello Branco — Acesso Central", pos = Vector3.new(105, 1.0, -715) },
 	{ name = "Rod. Castello Branco — Acesso Km 18", pos = Vector3.new(-360, 1.0, -765) },
 	{ name = "Rochdale / Arena Osasco", pos = Vector3.new(610, 1.0, -860) },
@@ -505,7 +505,7 @@ OsascoConfig.CHALLENGES = {
 	{ id = "corrida1", title = "Primeiro Corre (1 corrida)", goal = 1, reward = 30 },
 	{ id = "dogao5", title = "Caçador de Dogão (5 Dogões)", goal = 5, reward = 50 },
 	{ id = "ponte", title = "Cruzar o Viaduto do Tietê", goal = 1, reward = 40 },
-	{ id = "salto2", title = "Piloto Acrobata (2 saltos)", goal = 2, reward = 45 },
+	{ id = "salto2", title = "Piloto Turbo (2 anéis)", goal = 2, reward = 45 },
 	{ id = "corrida10", title = "Taxista Raiz (10 corridas)", goal = 10, reward = 110 },
 	{ id = "combo4", title = "Mestre do Combo (Combo x4)", goal = 4, reward = 85 },
 	{ id = "fuga3", title = "Despista Patrulha (3 fugas)", goal = 3, reward = 120 },
