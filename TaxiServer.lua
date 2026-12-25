@@ -198,7 +198,7 @@ local function startDropoff(player)
 	local destIdx = pickLocation(state.pickupIdx, state.targetPos)
 	local dest = LOCATIONS[destIdx]
 	local dist = (dest.pos - state.targetPos).Magnitude
-	local baseTime = math.clamp(math.floor(dist / 26) + 22, 30, 75)
+	local baseTime = math.clamp(math.floor(dist / 26) + 22, 30, 95)
 
 	local missionType = state.missionType or "normal"
 	local timeLimit = baseTime
