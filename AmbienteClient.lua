@@ -121,6 +121,14 @@ addWalker(Vector3.new(485, 0.85, -262.5), Vector3.new(605, 0.85, -262.5), 9.0)
 addWalker(Vector3.new(-425, 1.5, 308), Vector3.new(-255, 1.5, 308), 11.0)
 addWalker(Vector3.new(-420, 1.5, 311), Vector3.new(-260, 1.5, 311), 8.5)
 
+-- Pedestres locais na Zona Norte (4 Parque do Bonfim + 2 Arena Osasco)
+addWalker(Vector3.new(-425, 1.5, -800), Vector3.new(-255, 1.5, -800), 9.0)
+addWalker(Vector3.new(-420, 1.5, -870), Vector3.new(-260, 1.5, -870), 8.5)
+addWalker(Vector3.new(-405, 1.5, -775), Vector3.new(-275, 1.5, -775), 9.5)
+addWalker(Vector3.new(-395, 1.5, -895), Vector3.new(-285, 1.5, -895), 8.0)
+addWalker(Vector3.new(135, 1.2, -1010), Vector3.new(285, 1.2, -1010), 10.0)
+addWalker(Vector3.new(140, 1.2, -1135), Vector3.new(280, 1.2, -1135), 9.2)
+
 -- 2. Seletor de Qualidade Gráfica (ALTO / MÉDIO / BAIXO)
 local QUALITY_ORDER = { "BAIXO", "MEDIO", "ALTO" }
 local QUALITY_PRESETS = {
@@ -154,7 +162,7 @@ local QUALITY_PRESETS = {
 		clouds = true,
 		atmoDensity = 0.27,
 		lightsEnabled = true,
-		pedLimit = 27,
+		pedLimit = 33,
 		smokeRate = 34,
 	},
 }
