@@ -251,48 +251,48 @@ local function buildOsascoTerrain(terr)
 	terr:FillBlock(CFrame.new(-585, -7.1, -527), Vector3.new(1310, 13.8, 126), Enum.Material.Water)
 	terr:FillBlock(CFrame.new(725, -7.1, -527), Vector3.new(1310, 13.8, 126), Enum.Material.Water)
 
-	-- 2. Margens orgânicas baixas ao longo do rio (longe dos 3 viadutos!)
+	-- 2. Margens orgânicas baixas ao longo do rio (barrancos suaves, longe dos 3 viadutos!)
 	local bankRng = Random.new(202608)
-	for x = -1140, 1280, 68 do
+	for x = -1140, 1280, 72 do
 		if not isNearNorthBridge(x, 46) then
-			local matS = bankRng:NextNumber() < 0.7 and Enum.Material.Grass or Enum.Material.Ground
-			terr:FillBall(Vector3.new(x, -1.2, -460 + bankRng:NextNumber(-3, 2)), bankRng:NextNumber(7.5, 10.5), matS)
-			local matN = bankRng:NextNumber() < 0.7 and Enum.Material.Grass or Enum.Material.Ground
-			terr:FillBall(Vector3.new(x, -1.2, -594 + bankRng:NextNumber(-2, 3)), bankRng:NextNumber(7.5, 10.5), matN)
+			local matS = bankRng:NextNumber() < 0.72 and Enum.Material.Grass or Enum.Material.Ground
+			terr:FillBall(Vector3.new(x, -4.2, -460 + bankRng:NextNumber(-2, 2)), bankRng:NextNumber(6.5, 8.8), matS)
+			local matN = bankRng:NextNumber() < 0.72 and Enum.Material.Grass or Enum.Material.Ground
+			terr:FillBall(Vector3.new(x, -4.2, -594 + bankRng:NextNumber(-2, 2)), bankRng:NextNumber(6.5, 8.8), matN)
 		end
 	end
 
-	-- 3. Anel de morros e encostas no horizonte (estritamente fora da área jogável!)
+	-- 3. Serras suaves em 2 camadas no horizonte (esferas largas e enterradas — sem "bolas" redondas!)
 	local hillRng = Random.new(202609)
-	local function addHill(x, z, y, r)
+	local function addRidge(x, z, y, r)
 		terr:FillBall(Vector3.new(x, y, z), r, Enum.Material.Grass)
-		if r >= 88 then
-			terr:FillBall(Vector3.new(x, y + r * 0.28, z), r * 0.42, Enum.Material.Rock)
+		if r >= 122 then
+			terr:FillBall(Vector3.new(x + r * 0.12, y - 4, z), r * 0.78, Enum.Material.LeafyGrass)
 		end
 	end
-	-- Norte (Z + r < -1245)
-	for x = -1350, 1480, 160 do
-		local r = hillRng:NextNumber(65, 112)
-		local z = math.min(hillRng:NextNumber(-1520, -1340), -1252 - r)
-		addHill(x + hillRng:NextNumber(-25, 25), z, hillRng:NextNumber(-10, 14), r)
+	-- Norte (Z + r < -1248)
+	for x = -1380, 1520, 155 do
+		local r = hillRng:NextNumber(96, 144)
+		local z = math.min(hillRng:NextNumber(-1560, -1385), -1252 - r)
+		addRidge(x + hillRng:NextNumber(-20, 20), z, hillRng:NextNumber(-62, -38), r)
 	end
-	-- Sul (Z - r > 535)
-	for x = -1350, 1480, 165 do
-		local r = hillRng:NextNumber(60, 104)
-		local z = math.max(hillRng:NextNumber(615, 790), 542 + r)
-		addHill(x + hillRng:NextNumber(-25, 25), z, hillRng:NextNumber(-12, 10), r)
+	-- Sul (Z - r > 538)
+	for x = -1380, 1520, 160 do
+		local r = hillRng:NextNumber(94, 140)
+		local z = math.max(hillRng:NextNumber(660, 840), 542 + r)
+		addRidge(x + hillRng:NextNumber(-20, 20), z, hillRng:NextNumber(-62, -40), r)
 	end
-	-- Oeste (X + r < -1210)
-	for z = -1260, 540, 170 do
-		local r = hillRng:NextNumber(60, 104)
-		local x = math.min(hillRng:NextNumber(-1480, -1300), -1218 - r)
-		addHill(x, z + hillRng:NextNumber(-25, 25), hillRng:NextNumber(-12, 10), r)
+	-- Oeste (X + r < -1212)
+	for z = -1260, 540, 165 do
+		local r = hillRng:NextNumber(94, 140)
+		local x = math.min(hillRng:NextNumber(-1520, -1345), -1218 - r)
+		addRidge(x, z + hillRng:NextNumber(-20, 20), hillRng:NextNumber(-62, -40), r)
 	end
-	-- Leste (X - r > 1350)
-	for z = -1260, 540, 170 do
-		local r = hillRng:NextNumber(60, 104)
-		local x = math.max(hillRng:NextNumber(1440, 1620), 1358 + r)
-		addHill(x, z + hillRng:NextNumber(-25, 25), hillRng:NextNumber(-12, 10), r)
+	-- Leste (X - r > 1352)
+	for z = -1260, 540, 165 do
+		local r = hillRng:NextNumber(94, 140)
+		local x = math.max(hillRng:NextNumber(1485, 1660), 1358 + r)
+		addRidge(x, z + hillRng:NextNumber(-20, 20), hillRng:NextNumber(-62, -40), r)
 	end
 end
 
@@ -357,6 +357,8 @@ makeMapBorder("Norte", Vector3.new(2500, 3.2, 6), Vector3.new(70, 2.2, -1220), V
 for x = -1160, 1260, 220 do
 	if not isNearNorthBridge(x, 42) then
 		makeTree(x, -445, 1.25)
+	end
+	if not isNearNorthBridge(x, 115) then
 		makeTree(x, -625, 1.25)
 	end
 end
@@ -699,11 +701,83 @@ for i = 1, 4 do
 	buildCalcadaoShop(calcX + 68, cz, -1, calcShopsRight[i])
 end
 
-makePart("EstacaoOsasco", Vector3.new(180, 20, 48), Vector3.new(340, 10, -322), Color3.fromRGB(226, 230, 236), Enum.Material.Concrete, nil, true)
-makePart("CoberturaEstacao", Vector3.new(196, 4.5, 64), Vector3.new(340, 22, -322), Color3.fromRGB(48, 105, 180), Enum.Material.Metal, nil, false)
-makePart("VitrineEstacao", Vector3.new(150, 9, 1), Vector3.new(340, 6.5, -297.5), Color3.fromRGB(115, 185, 232), Enum.Material.Glass, nil, false)
-makePart("PassarelaEstacao", Vector3.new(18, 4.5, 42), Vector3.new(340, 17, -360), Color3.fromRGB(200, 208, 218), Enum.Material.Metal, nil, false)
+-- Estação Osasco (CPTM Linhas 8 Diamante & 9 Esmeralda) com Cobertura Arqueada Metálica!
+do
+	local ex, ez = 340, -322
+	makePart("EstacaoOsasco", Vector3.new(182, 18, 46), Vector3.new(ex, 9.5, ez), Color3.fromRGB(224, 228, 234), Enum.Material.Concrete, nil, true)
+	makePart("VitrineEstacao", Vector3.new(156, 10, 1), Vector3.new(ex, 6.2, ez + 23.2), Color3.fromRGB(98, 174, 222), Enum.Material.Glass, nil, false)
+	-- Faixas oficiais CPTM (Linha 8 Diamante + Linha 9 Esmeralda)
+	makePart("FaixaCPTM_L8", Vector3.new(183, 1.8, 47), Vector3.new(ex, 16.5, ez), Color3.fromRGB(142, 146, 154), Enum.Material.SmoothPlastic, nil, false)
+	makePart("FaixaCPTM_L9", Vector3.new(183, 1.8, 47), Vector3.new(ex, 18.4, ez), Color3.fromRGB(28, 148, 92), Enum.Material.SmoothPlastic, nil, false)
+
+	-- Cobertura arqueada metálica (5 segmentos em arco + 6 nervuras estruturais + claraboia)
+	local arcSegs = 5
+	for i = 0, arcSegs - 1 do
+		local t1 = (i / arcSegs) - 0.5
+		local t2 = ((i + 1) / arcSegs) - 0.5
+		local z1 = ez + t1 * 62
+		local z2 = ez + t2 * 62
+		local y1 = 20.5 + math.cos(t1 * math.pi * 0.92) * 8.5
+		local y2 = 20.5 + math.cos(t2 * math.pi * 0.92) * 8.5
+		local p1 = Vector3.new(ex, y1, z1)
+		local p2 = Vector3.new(ex, y2, z2)
+		local segCF = CFrame.lookAt((p1 + p2) / 2, p2)
+		local isGlass = (i == 2)
+		local seg = makePart(
+			"ArcoEstacaoCPTM",
+			Vector3.new(196, 0.9, (p2 - p1).Magnitude + 0.8),
+			Vector3.zero,
+			isGlass and Color3.fromRGB(135, 205, 238) or Color3.fromRGB(205, 212, 222),
+			isGlass and Enum.Material.Glass or Enum.Material.Metal,
+			nil,
+			false
+		)
+		seg.CFrame = segCF
+		for _, rx in ipairs({ -88, -52, -18, 18, 52, 88 }) do
+			local rib = makePart("NervuraEstacaoCPTM", Vector3.new(2.2, 1.8, (p2 - p1).Magnitude + 1.0), Vector3.zero, Color3.fromRGB(48, 105, 180), Enum.Material.Metal, nil, false)
+			rib.CFrame = CFrame.new(ex + rx, (y1 + y2) / 2 - 0.6, (z1 + z2) / 2) * (segCF - segCF.Position)
+		end
+	end
+
+	-- Passarela elevada envidraçada sobre a linha do trem (Y = 17.5, livre acima do trem!)
+	makePart("PassarelaEstacao", Vector3.new(20, 1.4, 48), Vector3.new(ex, 16.8, -372), Color3.fromRGB(192, 200, 212), Enum.Material.Metal, nil, true)
+	makePart("PassarelaVidroE", Vector3.new(0.6, 5.5, 48), Vector3.new(ex - 9.7, 20.2, -372), Color3.fromRGB(122, 192, 232), Enum.Material.Glass, nil, false)
+	makePart("PassarelaVidroD", Vector3.new(0.6, 5.5, 48), Vector3.new(ex + 9.7, 20.2, -372), Color3.fromRGB(122, 192, 232), Enum.Material.Glass, nil, false)
+	makePart("PassarelaTeto", Vector3.new(21, 0.9, 49), Vector3.new(ex, 23.2, -372), Color3.fromRGB(48, 105, 180), Enum.Material.Metal, nil, false)
+end
 sideSign(340, -284, "ESTAÇÃO OSASCO • LINHAS 8 & 9", 0, Color3.fromRGB(48, 105, 180), 62)
+
+-- Rotatória Real do Largo de Osasco (X = 340, Z = -240)
+do
+	local lx, lz = 340, -240
+	local rotDisc = makePart("RotatoriaAsfalto", Vector3.new(0.94, 96, 96), Vector3.new(lx, 0.47, lz), Color3.fromRGB(44, 46, 52), Enum.Material.Asphalt, CFrame.Angles(0, 0, math.rad(90)), true)
+	rotDisc.Shape = Enum.PartType.Cylinder
+	for i = 0, 7 do
+		local ang = (i / 8) * math.pi * 2
+		local dx, dz = math.cos(ang) * 24, math.sin(ang) * 24
+		local dash = makePart("FaixaRotatoria", Vector3.new(1.1, 0.16, 9.5), Vector3.new(lx + dx, 0.98, lz + dz), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, CFrame.Angles(0, -ang, 0), false)
+		local _ = dash
+	end
+	local islandCurb = makePart("IlhaRotatoria", Vector3.new(1.6, 18, 18), Vector3.new(lx, 1.2, lz), Color3.fromRGB(190, 194, 200), Enum.Material.Concrete, CFrame.Angles(0, 0, math.rad(90)), true)
+	islandCurb.Shape = Enum.PartType.Cylinder
+	local islandGrass = makePart("GramadoRotatoria", Vector3.new(0.3, 15.5, 15.5), Vector3.new(lx, 2.02, lz), Color3.fromRGB(82, 154, 76), Enum.Material.LeafyGrass, CFrame.Angles(0, 0, math.rad(90)), false)
+	islandGrass.Shape = Enum.PartType.Cylinder
+	-- Monumento / Relógio do Largo de Osasco
+	makePart("BaseRelogioLargo", Vector3.new(7.4, 2.4, 7.4), Vector3.new(lx, 3.2, lz), Color3.fromRGB(165, 168, 174), Enum.Material.Concrete, nil, true)
+	makePart("RelogioLargo", Vector3.new(4.2, 18, 4.2), Vector3.new(lx, 13.0, lz), Color3.fromRGB(232, 234, 238), Enum.Material.Plaster, nil, true)
+	makePart("TopoRelogioLargo", Vector3.new(5.2, 5.2, 5.2), Vector3.new(lx, 23.0, lz), Color3.fromRGB(36, 72, 132), Enum.Material.Metal, nil, false)
+	for _, offs in ipairs({
+		{ Vector3.new(0, 0, 2.65), Vector3.new(3.4, 3.4, 0.25) },
+		{ Vector3.new(0, 0, -2.65), Vector3.new(3.4, 3.4, 0.25) },
+		{ Vector3.new(2.65, 0, 0), Vector3.new(0.25, 3.4, 3.4) },
+		{ Vector3.new(-2.65, 0, 0), Vector3.new(0.25, 3.4, 3.4) },
+	}) do
+		makePart("MostradorRelogio", offs[2], Vector3.new(lx, 23.0, lz) + offs[1], Color3.fromRGB(255, 224, 112), Enum.Material.Neon, nil, false)
+	end
+	local lSign = makePart("PlacaLargo", Vector3.new(22, 2.8, 0.8), Vector3.new(lx, 10.5, lz + 2.4), Color3.fromRGB(36, 72, 132), Enum.Material.SmoothPlastic, nil, false)
+	addSignFace(lSign, Enum.NormalId.Back, "LARGO DE OSASCO")
+	addSignFace(lSign, Enum.NormalId.Front, "LARGO DE OSASCO")
+end
 
 makePart("EstacaoKm18", Vector3.new(115, 14, 30), Vector3.new(-760, 7, -330), Color3.fromRGB(226, 230, 236), Enum.Material.Concrete, nil, true)
 makePart("CoberturaEstacaoKm18", Vector3.new(126, 3.5, 38), Vector3.new(-760, 15.5, -330), Color3.fromRGB(38, 145, 95), Enum.Material.Metal, nil, false)
@@ -977,6 +1051,35 @@ makeNorthBridge(-480, "VIADUTO KM 18 • CASTELLO BRANCO")
 makeNorthBridge(80, "VIADUTO CENTRAL • BONFIM / CASTELLO")
 makeNorthBridge(1180, "VIADUTO VILA YARA • CASTELLO BRANCO")
 
+-- Alças Curvas da Rodovia Castello Branco (Trevo de Osasco em Km 18 e Central!)
+local function makeCasteloInterchange(bx)
+	for _, side in ipairs({ -1, 1 }) do
+		local p0 = Vector3.new(bx + side * 14, 0.46, -648)
+		local pCtrl = Vector3.new(bx + side * 26, 0.46, -678)
+		local p1 = Vector3.new(bx + side * 96, 0.46, -680)
+		local segs = 8
+		for i = 0, segs - 1 do
+			local tA = i / segs
+			local tB = (i + 1) / segs
+			local qA = (1 - tA) * (1 - tA) * p0 + 2 * (1 - tA) * tA * pCtrl + tA * tA * p1
+			local qB = (1 - tB) * (1 - tB) * p0 + 2 * (1 - tB) * tB * pCtrl + tB * tB * p1
+			local mid = (qA + qB) / 2
+			local len = (qB - qA).Magnitude + 1.2
+			local cf = CFrame.lookAt(mid, qB)
+			local seg = makePart("AlcaCastelo", Vector3.new(18, 0.92, len), Vector3.zero, Color3.fromRGB(44, 46, 52), Enum.Material.Asphalt, nil, true)
+			seg.CFrame = cf
+			local dash = makePart("FaixaAlca", Vector3.new(1.0, 0.16, len * 0.6), Vector3.zero, Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false)
+			dash.CFrame = cf * CFrame.new(0, 0.48, 0)
+			local outer = makePart("GuardaAlca", Vector3.new(1.2, 2.0, len), Vector3.zero, Color3.fromRGB(190, 194, 200), Enum.Material.Concrete, nil, true)
+			outer.CFrame = cf * CFrame.new(-side * 9.4, 1.0, 0)
+		end
+		local island = makePart("IlhaTrevo", Vector3.new(28, 0.45, 16), Vector3.new(bx + side * 38, 0.85, -654), Color3.fromRGB(84, 152, 78), Enum.Material.LeafyGrass, nil, false)
+		island.CFrame = CFrame.new(bx + side * 38, 0.85, -654) * CFrame.Angles(0, math.rad(side * 18), 0)
+	end
+end
+makeCasteloInterchange(-480)
+makeCasteloInterchange(80)
+
 -- Pórtico Pedágio / Sem Parar elevado na Rod. Castello Branco (pistas 100% livres embaixo!)
 do
 	local px, pz = 340, -700
@@ -1053,4 +1156,4 @@ spawn.CanCollide = true
 spawn.Neutral = true
 spawn.Parent = folder
 
-print("Corre Maluco V6 (Fase 1): mapa realista com Terrain, Rio Tiete natural e mobiliario urbano pronto")
+print("Corre Maluco V6 (Fase 2): serras suaves, alcas Castello, Rotatoria do Largo e Estacao CPTM arqueada prontas")
