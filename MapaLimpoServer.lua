@@ -3,6 +3,18 @@
 
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local okCfg, OsascoConfig = pcall(function()
+	return require(ReplicatedStorage:WaitForChild("OsascoConfig", 5))
+end)
+if not okCfg then OsascoConfig = nil end
+
+local assetsFolder = ServerStorage:FindFirstChild("OsascoAssets")
+local oakTpl = assetsFolder and assetsFolder:FindFirstChild("TreeOakTemplate")
+local palmTpl = assetsFolder and assetsFolder:FindFirstChild("TreePalmTemplate")
+local asphaltTexId = OsascoConfig and OsascoConfig.TEXTURES and OsascoConfig.TEXTURES.asphalt or nil
 
 Lighting.ClockTime = 16.5
 Lighting.Brightness = 2.5
@@ -56,8 +68,21 @@ local function makePart(name, size, pos, color, material, rot, canCollide)
 	p.Material = material or Enum.Material.SmoothPlastic
 	p.Anchored = true
 	p.CanCollide = canCollide == true
+	p.CanQuery = (canCollide == true)
+	p.CanTouch = (canCollide == true)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	if name == "Rua" and asphaltTexId then
+		local tex = Instance.new("Texture")
+		tex.Name = "TexturaAsfalto"
+		tex.Texture = asphaltTexId
+		tex.Face = Enum.NormalId.Top
+		tex.StudsPerTileU = 24
+		tex.StudsPerTileV = 24
+		tex.Transparency = 0.52
+		tex.Color3 = Color3.fromRGB(205, 210, 220)
+		tex.Parent = p
+	end
 	p.Parent = folder
 	return p
 end
@@ -101,8 +126,32 @@ local function gantrySign(x, z, spanHalf, heightY, text, color, rotY)
 	addSignFace(board, Enum.NormalId.Front, text)
 end
 
-local function makeTree(x, z, scale)
+local treeRng = Random.new(202607)
+local function makeTree(x, z, scale, usePalm)
 	local s = scale or 1
+	local tpl = usePalm and palmTpl or oakTpl
+	if tpl and tpl:IsA("Model") then
+		local clone = tpl:Clone()
+		clone.Name = usePalm and "PalmeiraOsasco" or "ArvoreOsasco"
+		local baseCF, baseSz = clone:GetBoundingBox()
+		local targetH = (usePalm and 19.0 or 17.5) * s
+		local factor = targetH / math.max(baseSz.Y, 1)
+		local okScale = pcall(function()
+			clone:ScaleTo(clone:GetScale() * factor)
+		end)
+		if okScale then
+			clone.Parent = folder
+			local rot = CFrame.Angles(0, treeRng:NextNumber(0, math.pi * 2), 0)
+			clone:PivotTo(CFrame.new(x, 1.0, z) * rot)
+			local cfNow, szNow = clone:GetBoundingBox()
+			local bottomY = cfNow.Position.Y - szNow.Y / 2
+			local shiftY = 1.0 - bottomY
+			clone:PivotTo(clone:GetPivot() + Vector3.new(0, shiftY, 0))
+			return
+		end
+		clone:Destroy()
+	end
+	-- Fallback nativo
 	makePart("TroncoArvore", Vector3.new(1.6 * s, 7.5 * s, 1.6 * s), Vector3.new(x, 1 + 3.75 * s, z), Color3.fromRGB(108, 72, 46), Enum.Material.Wood, nil, false)
 	makePart("CopaArvore", Vector3.new(8.2 * s, 7.0 * s, 8.2 * s), Vector3.new(x, 1 + 9.2 * s, z), Color3.fromRGB(56, 152, 70), Enum.Material.SmoothPlastic, nil, false)
 end
@@ -154,16 +203,45 @@ local function makePigeon(x, z, rotY)
 	makePart("PomboCabeca", Vector3.new(0.65, 0.65, 0.65), headPos, Color3.fromRGB(125, 132, 145), Enum.Material.SmoothPlastic, rot, false)
 end
 
-makePart("Chao", Vector3.new(2800, 2, 1500), Vector3.new(70, -1, 40), Color3.fromRGB(98, 178, 98), Enum.Material.Grass, nil, true)
-makePart("RioTiete", Vector3.new(2800, 1.2, 120), Vector3.new(70, 0.1, -520), Color3.fromRGB(52, 132, 185), Enum.Material.Glass, nil, false)
-makePart("MargemRio", Vector3.new(2800, 1.6, 36), Vector3.new(70, 0.4, -444), Color3.fromRGB(88, 168, 96), Enum.Material.Grass, nil, true)
-makePart("MuretaMarginal", Vector3.new(2800, 2.4, 1.8), Vector3.new(70, 2.0, -427), Color3.fromRGB(180, 184, 190), Enum.Material.Concrete, nil, true)
+-- Camadas verticais e faixas Z separadas para eliminar 100% do Z-fighting perto do trem/rio!
+makePart("Chao", Vector3.new(2800, 2, 1500), Vector3.new(70, -1.15, 40), Color3.fromRGB(92, 168, 92), Enum.Material.SmoothPlastic, nil, true)
+makePart("RioTiete", Vector3.new(2800, 0.8, 126), Vector3.new(70, -0.35, -527), Color3.fromRGB(52, 132, 185), Enum.Material.Glass, nil, false)
+makePart("MargemRio", Vector3.new(2800, 1.5, 38), Vector3.new(70, 0.45, -445), Color3.fromRGB(88, 168, 96), Enum.Material.Grass, nil, true)
+makePart("MuretaMarginal", Vector3.new(2800, 3.2, 2.2), Vector3.new(70, 2.4, -426.5), Color3.fromRGB(180, 184, 190), Enum.Material.Concrete, nil, true)
+
+-- Barreiras físicas e visuais nas 4 bordas do mapa (impedem queda no void!)
+local function makeMapBorder(name, size, pos)
+	makePart("MuretaBorda_" .. name, Vector3.new(size.X, 3.2, size.Z), Vector3.new(pos.X, 2.2, pos.Z), Color3.fromRGB(182, 186, 194), Enum.Material.Concrete, nil, true)
+	local wall = Instance.new("Part")
+	wall.Name = "BarreiraBorda_" .. name
+	wall.Size = Vector3.new(size.X, 70, size.Z)
+	wall.Position = Vector3.new(pos.X, 35, pos.Z)
+	wall.Anchored = true
+	wall.CanCollide = true
+	wall.CanQuery = false
+	wall.CanTouch = false
+	wall.Transparency = 1
+	wall.Parent = folder
+end
+makeMapBorder("Oeste", Vector3.new(6, 70, 940), Vector3.new(-1175, 35, 37))
+makeMapBorder("Leste", Vector3.new(6, 70, 940), Vector3.new(1315, 35, 37))
+makeMapBorder("Sul", Vector3.new(2500, 70, 6), Vector3.new(70, 35, 500))
+local northWall = Instance.new("Part")
+northWall.Name = "BarreiraBorda_Norte"
+northWall.Size = Vector3.new(2500, 70, 6)
+northWall.Position = Vector3.new(70, 35, -426.5)
+northWall.Anchored = true
+northWall.CanCollide = true
+northWall.CanQuery = false
+northWall.CanTouch = false
+northWall.Transparency = 1
+northWall.Parent = folder
 
 for x = -1160, 1260, 220 do
 	makeTree(x, -445, 1.25)
 end
 
-makePart("LinhaTrem", Vector3.new(2800, 1.1, 28), Vector3.new(70, 0.35, -380), Color3.fromRGB(108, 102, 96), Enum.Material.Concrete, nil, true)
+makePart("LinhaTrem", Vector3.new(2800, 1.0, 28), Vector3.new(70, 0.55, -380), Color3.fromRGB(108, 102, 96), Enum.Material.Concrete, nil, true)
 for x = -1240, 1320, 36 do
 	makePart("Dormente", Vector3.new(3.2, 0.5, 22), Vector3.new(x, 0.95, -380), Color3.fromRGB(95, 68, 45), Enum.Material.WoodPlanks, nil, false)
 end
@@ -261,9 +339,9 @@ for i = 1, #verticalXs - 1 do
 		makePart("CanteiroAutonomistas", Vector3.new(len, 1.15, 5.2), Vector3.new(midX, 0.98, 40), Color3.fromRGB(78, 168, 88), Enum.Material.Grass, nil, false)
 		makeStreetLight(midX - len * 0.25, 40, i % 2 == 1)
 		makeStreetLight(midX + len * 0.25, 40, false)
-		makeTree(midX, 40, 1.05)
-		makeTree(midX - len * 0.38, 40, 0.95)
-		makeTree(midX + len * 0.38, 40, 0.95)
+		makeTree(midX, 40, 1.05, true)
+		makeTree(midX - len * 0.38, 40, 0.95, true)
+		makeTree(midX + len * 0.38, 40, 0.95, true)
 	end
 end
 
@@ -330,6 +408,8 @@ local function makeBeam(p1, p2, thick, col)
 	p.Material = Enum.Material.Metal
 	p.Anchored = true
 	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
 	p.Parent = folder
 	return p
 end
@@ -448,6 +528,45 @@ makePart("EstacaoAltino", Vector3.new(115, 14, 30), Vector3.new(920, 7, -330), C
 makePart("CoberturaEstacaoAltino", Vector3.new(126, 3.5, 38), Vector3.new(920, 15.5, -330), Color3.fromRGB(185, 65, 55), Enum.Material.Metal, nil, false)
 sideSign(920, -298, "ESTAÇÃO PRES. ALTINO", 0, Color3.fromRGB(185, 65, 55), 52)
 
+-- 1º DP • DELEGACIA & CADEIA DE OSASCO (X = -120, Z = -318)
+do
+	local dpX, dpZ = -120, -318
+	makePart("PisoDelegacia", Vector3.new(92, 1.2, 62), Vector3.new(dpX, 0.6, dpZ + 8), Color3.fromRGB(192, 196, 204), Enum.Material.Concrete, nil, true)
+	makePart("DelegaciaCorpo", Vector3.new(64, 22, 34), Vector3.new(dpX, 12, dpZ - 4), Color3.fromRGB(232, 236, 242), Enum.Material.Concrete, nil, true)
+	makePart("DelegaciaFaixa", Vector3.new(65, 4.5, 35), Vector3.new(dpX, 20.5, dpZ - 4), Color3.fromRGB(24, 52, 110), Enum.Material.SmoothPlastic, nil, false)
+	makePart("DelegaciaVitrine", Vector3.new(44, 7.5, 0.6), Vector3.new(dpX, 5.2, dpZ + 13.3), Color3.fromRGB(85, 150, 205), Enum.Material.Glass, nil, false)
+	makePart("GiroDP_Azul", Vector3.new(5, 1.8, 2.2), Vector3.new(dpX - 3.5, 24.0, dpZ + 11), Color3.fromRGB(35, 130, 255), Enum.Material.Neon, nil, false)
+	makePart("GiroDP_Verm", Vector3.new(5, 1.8, 2.2), Vector3.new(dpX + 3.5, 24.0, dpZ + 11), Color3.fromRGB(255, 45, 45), Enum.Material.Neon, nil, false)
+	local dpSign = makePart("PlacaDelegacia", Vector3.new(52, 5.2, 1.0), Vector3.new(dpX, 16.5, dpZ + 13.6), Color3.fromRGB(22, 42, 86), Enum.Material.SmoothPlastic, nil, false)
+	addSignFace(dpSign, Enum.NormalId.Front, "1º DP • DELEGACIA DE OSASCO")
+	addSignFace(dpSign, Enum.NormalId.Back, "1º DP • DELEGACIA DE OSASCO")
+
+	-- Cela gradeada sólida na lateral/frente do DP (jogador vê a rua de dentro!)
+	local cX, cZ = -120, -326
+	makePart("CelaPiso", Vector3.new(18, 1.0, 14), Vector3.new(cX, 1.1, cZ), Color3.fromRGB(92, 96, 104), Enum.Material.Concrete, nil, true)
+	makePart("CelaTeto", Vector3.new(18, 1.2, 14), Vector3.new(cX, 13.2, cZ), Color3.fromRGB(72, 76, 84), Enum.Material.Concrete, nil, true)
+	makePart("CelaParedeFundo", Vector3.new(18, 12, 1.2), Vector3.new(cX, 7.1, cZ - 6.6), Color3.fromRGB(115, 120, 128), Enum.Material.Concrete, nil, true)
+	makePart("CelaParedeEsq", Vector3.new(1.2, 12, 14), Vector3.new(cX - 8.6, 7.1, cZ), Color3.fromRGB(115, 120, 128), Enum.Material.Concrete, nil, true)
+	makePart("CelaParedeDir", Vector3.new(1.2, 12, 14), Vector3.new(cX + 8.6, 7.1, cZ), Color3.fromRGB(115, 120, 128), Enum.Material.Concrete, nil, true)
+	for gx = -7.2, 7.2, 2.4 do
+		makePart("GradeCela", Vector3.new(0.45, 12, 0.45), Vector3.new(cX + gx, 7.1, cZ + 6.6), Color3.fromRGB(48, 52, 60), Enum.Material.Metal, nil, true)
+	end
+	makePart("BarraCela", Vector3.new(18, 0.55, 0.55), Vector3.new(cX, 7.1, cZ + 6.6), Color3.fromRGB(48, 52, 60), Enum.Material.Metal, nil, true)
+
+	-- 2 viaturas estacionadas na porta da Delegacia
+	for _, vx in ipairs({ -95, -145 }) do
+		makePart("ViaturaDP_Corpo", Vector3.new(7.2, 2.0, 14.0), Vector3.new(vx, 2.2, -294), Color3.fromRGB(24, 28, 36), Enum.Material.SmoothPlastic, nil, true)
+		makePart("ViaturaDP_Cab", Vector3.new(6.2, 2.0, 6.2), Vector3.new(vx, 4.1, -294), Color3.fromRGB(242, 245, 250), Enum.Material.SmoothPlastic, nil, false)
+		makePart("ViaturaDP_GiroA", Vector3.new(2.0, 0.7, 1.0), Vector3.new(vx - 1.2, 5.4, -294), Color3.fromRGB(35, 130, 255), Enum.Material.Neon, nil, false)
+		makePart("ViaturaDP_GiroV", Vector3.new(2.0, 0.7, 1.0), Vector3.new(vx + 1.2, 5.4, -294), Color3.fromRGB(255, 45, 45), Enum.Material.Neon, nil, false)
+	end
+	-- Placa lateral discreta para não tampar a fachada nem as 2 viaturas do 1º DP
+	local warnBoard = makePart("Placa", Vector3.new(28, 4.8, 1.0), Vector3.new(-168, 8.2, -280), Color3.fromRGB(30, 58, 125), Enum.Material.SmoothPlastic, nil, false)
+	makePart("PostePlaca", Vector3.new(1.0, 8.0, 1.0), Vector3.new(-168, 4.0, -280), Color3.fromRGB(70, 74, 82), Enum.Material.Metal, nil, false)
+	addSignFace(warnBoard, Enum.NormalId.Front, "BUZINE 2x AQUI!")
+	addSignFace(warnBoard, Enum.NormalId.Back, "BUZINE 2x AQUI!")
+end
+
 makePart("Rodoviaria", Vector3.new(145, 17, 54), Vector3.new(545, 8.5, -320), Color3.fromRGB(240, 222, 194), Enum.Material.Concrete, nil, true)
 makePart("CoberturaRodoviaria", Vector3.new(160, 4, 68), Vector3.new(545, 19, -320), Color3.fromRGB(228, 118, 42), Enum.Material.Metal, nil, false)
 makePart("VitrineRodoviaria", Vector3.new(120, 7.5, 1), Vector3.new(545, 5.5, -292.5), Color3.fromRGB(115, 185, 232), Enum.Material.Glass, nil, false)
@@ -497,6 +616,8 @@ local function makeBridgeRamp(zGround, zDeck)
 	stripe.Material = Enum.Material.SmoothPlastic
 	stripe.Anchored = true
 	stripe.CanCollide = false
+	stripe.CanQuery = false
+	stripe.CanTouch = false
 	stripe.Parent = folder
 
 	for _, side in ipairs({ -1, 1 }) do
@@ -542,6 +663,8 @@ for i = 0, archSegs - 1 do
 		seg.Material = Enum.Material.Metal
 		seg.Anchored = true
 		seg.CanCollide = false
+		seg.CanQuery = false
+		seg.CanTouch = false
 		seg.Parent = folder
 
 		if i > 0 and i % 2 == 0 then
