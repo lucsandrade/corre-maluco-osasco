@@ -102,32 +102,38 @@ local function addWalker(pointA, pointB, speed)
 	})
 end
 
-local autonomistasSpans = {
-	{ -990, -805 }, { -715, -525 }, { -435, -245 }, { -155, 35 }, { 125, 295 }, { 665, 875 }, { 965, 1135 },
-}
-for _, span in ipairs(autonomistasSpans) do
-	addWalker(Vector3.new(span[1], 0.85, 7.5), Vector3.new(span[2], 0.85, 7.5), rng:NextNumber(8, 12))
-	addWalker(Vector3.new(span[1], 0.85, 72.5), Vector3.new(span[2], 0.85, 72.5), rng:NextNumber(8, 12))
+-- 33 pedestres locais nos pontos reais de Osasco (Calçadão, Parque Ecológico, Catedral, Largo e Autonomistas)
+for _, lx in ipairs({ -7.5, -4.0, -1.8, 1.8, 4.0, 7.5, -5.8, 5.8 }) do
+	addWalker(Vector3.new(560 + lx, 1.15, -138), Vector3.new(560 + lx, 1.15, -72), rng:NextNumber(7.5, 11.0))
 end
-
--- Corredor central livre do Calçadão (sem atravessar barracas vermelhas em ±15.5 nem colunas em ±20!)
-for _, lx in ipairs({ -8.0, -4.2, -2.0, 2.0, 4.2, 8.0, -6.2, 6.2 }) do
-	addWalker(Vector3.new(480 + lx, 1.15, 94), Vector3.new(480 + lx, 1.15, 216), rng:NextNumber(7.5, 11.0))
+for _, span in ipairs({
+	{ Vector3.new(-740, 1.0, -286), Vector3.new(-350, 1.0, -214) },
+	{ Vector3.new(-290, 1.0, -208), Vector3.new(80, 1.0, -166) },
+	{ Vector3.new(135, 1.0, -162), Vector3.new(455, 1.0, -86) },
+	{ Vector3.new(505, 1.0, -82), Vector3.new(700, 1.0, 148) },
+	{ Vector3.new(745, 1.0, 152), Vector3.new(955, 1.0, 405) },
+}) do
+	addWalker(span[1], span[2], rng:NextNumber(8.2, 11.5))
+	addWalker(span[1] + Vector3.new(0, 0, -64), span[2] + Vector3.new(0, 0, -64), rng:NextNumber(8.2, 11.5))
 end
-
-addWalker(Vector3.new(265, 0.85, -262.5), Vector3.new(415, 0.85, -262.5), 9.5)
-addWalker(Vector3.new(275, 0.85, -265.0), Vector3.new(405, 0.85, -265.0), 8.5)
-addWalker(Vector3.new(485, 0.85, -262.5), Vector3.new(605, 0.85, -262.5), 9.0)
-addWalker(Vector3.new(-425, 1.5, 308), Vector3.new(-255, 1.5, 308), 11.0)
-addWalker(Vector3.new(-420, 1.5, 311), Vector3.new(-260, 1.5, 311), 8.5)
-
--- Pedestres locais na Zona Norte (4 Parque do Bonfim + 2 Arena Osasco)
-addWalker(Vector3.new(-425, 1.5, -800), Vector3.new(-255, 1.5, -800), 9.0)
-addWalker(Vector3.new(-420, 1.5, -870), Vector3.new(-260, 1.5, -870), 8.5)
-addWalker(Vector3.new(-405, 1.5, -775), Vector3.new(-275, 1.5, -775), 9.5)
-addWalker(Vector3.new(-395, 1.5, -895), Vector3.new(-285, 1.5, -895), 8.0)
-addWalker(Vector3.new(135, 1.2, -1010), Vector3.new(285, 1.2, -1010), 10.0)
-addWalker(Vector3.new(140, 1.2, -1135), Vector3.new(280, 1.2, -1135), 9.2)
+-- Praça da Catedral de Santo Antônio
+addWalker(Vector3.new(385, 1.1, 315), Vector3.new(475, 1.1, 315), 8.0)
+addWalker(Vector3.new(385, 1.1, 395), Vector3.new(475, 1.1, 395), 8.4)
+addWalker(Vector3.new(392, 1.1, 320), Vector3.new(392, 1.1, 390), 7.8)
+-- Parque Ecológico Dionísio Alvarez
+addWalker(Vector3.new(-40, 1.2, 540), Vector3.new(110, 1.2, 540), 10.2)
+addWalker(Vector3.new(-35, 1.2, 620), Vector3.new(105, 1.2, 620), 9.6)
+addWalker(Vector3.new(-20, 1.2, 548), Vector3.new(-20, 1.2, 612), 8.8)
+-- Largo da Estação Osasco
+addWalker(Vector3.new(515, 1.0, -225), Vector3.new(605, 1.0, -225), 9.0)
+addWalker(Vector3.new(520, 1.0, -142), Vector3.new(600, 1.0, -142), 8.5)
+addWalker(Vector3.new(165, 1.0, 195), Vector3.new(285, 1.0, 195), 8.8)
+addWalker(Vector3.new(170, 1.0, 245), Vector3.new(280, 1.0, 245), 8.2)
+addWalker(Vector3.new(1010, 1.0, -450), Vector3.new(1110, 1.0, -450), 9.2)
+addWalker(Vector3.new(1010, 1.0, -495), Vector3.new(1110, 1.0, -495), 8.8)
+addWalker(Vector3.new(-860, 1.0, -480), Vector3.new(-790, 1.0, -480), 9.5)
+addWalker(Vector3.new(-830, 1.0, 110), Vector3.new(-750, 1.0, 110), 9.0)
+addWalker(Vector3.new(595, 1.0, -830), Vector3.new(685, 1.0, -830), 9.8)
 
 -- 2. Seletor de Qualidade Gráfica (ALTO / MÉDIO / BAIXO)
 local QUALITY_ORDER = { "BAIXO", "MEDIO", "ALTO" }
@@ -142,6 +148,7 @@ local QUALITY_PRESETS = {
 		lightsEnabled = false,
 		pedLimit = 8,
 		smokeRate = 10,
+		specScale = 0.0,
 	},
 	MEDIO = {
 		label = "⚙️ MÉDIO",
@@ -153,6 +160,7 @@ local QUALITY_PRESETS = {
 		lightsEnabled = true,
 		pedLimit = 18,
 		smokeRate = 22,
+		specScale = 0.5,
 	},
 	ALTO = {
 		label = "⚙️ ALTO",
@@ -160,10 +168,11 @@ local QUALITY_PRESETS = {
 		bloom = true,
 		sunRays = true,
 		clouds = true,
-		atmoDensity = 0.27,
+		atmoDensity = 0.25,
 		lightsEnabled = true,
 		pedLimit = 33,
 		smokeRate = 34,
+		specScale = 1.0,
 	},
 }
 
@@ -194,6 +203,7 @@ local function applyQualityPreset(key)
 
 	pcall(function()
 		Lighting.GlobalShadows = preset.shadows
+		Lighting.EnvironmentSpecularScale = preset.specScale or 0.5
 	end)
 	local bloom = Lighting:FindFirstChild("OsascoBloom")
 	if bloom and bloom:IsA("BloomEffect") then
