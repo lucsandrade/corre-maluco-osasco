@@ -1,12 +1,13 @@
--- Corre Maluco Osasco V3 — 5 Veículos Dirigíveis Multiplayer + Suporte a Skins (Server)
+-- Corre Maluco Osasco V4 — 5 Veículos Dirigíveis Multiplayer + Upgrades + Segurança (Server)
 -- Colar em: ServerScriptService > Script (nome sugerido: CarroServer)
 -- Veículos: Táxi Clássico, Moto Dogão Express, Esportivo Autonomistas, 4x4 Ponte Metálica e Ônibus de Osasco.
--- Cada veículo tem geometria própria, física única (lida pelo CarroClient) e troca ao vivo via BindableFunction.
 
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+
+local OsascoConfig = require(ReplicatedStorage:WaitForChild("OsascoConfig"))
 
 local FOLDER_NAME = "CarrosOsasco"
 local oldFolder = Workspace:FindFirstChild(FOLDER_NAME)
@@ -26,23 +27,20 @@ local carEvent = Instance.new("RemoteEvent")
 carEvent.Name = "CorreMalucoCarroEvent"
 carEvent.Parent = ReplicatedStorage
 
--- BindableFunction para a Garagem trocar o veículo do jogador ao vivo
-local oldBind = ServerStorage:FindFirstChild("CorreMalucoSpawnVehicle")
-if oldBind then
-	oldBind:Destroy()
+for _, bName in ipairs({ "CorreMalucoSpawnVehicle", "CorreMalucoUpdateVehicleSpecs" }) do
+	local old = ServerStorage:FindFirstChild(bName)
+	if old then
+		old:Destroy()
+	end
 end
+
 local spawnBind = Instance.new("BindableFunction")
 spawnBind.Name = "CorreMalucoSpawnVehicle"
 spawnBind.Parent = ServerStorage
 
--- Specs de física de cada veículo
-local VEHICLE_SPECS = {
-	taxi = { name = "Táxi Clássico", maxSpeed = 72, reverse = 32, accel = 72, turn = 2.25, driftTurn = 3.10, boost = 14 },
-	moto = { name = "Moto Dogão Express", maxSpeed = 82, reverse = 26, accel = 94, turn = 2.85, driftTurn = 3.70, boost = 16 },
-	esportivo = { name = "Esportivo Autonomistas", maxSpeed = 96, reverse = 38, accel = 102, turn = 2.55, driftTurn = 3.55, boost = 20 },
-	camionete = { name = "4x4 Ponte Metálica", maxSpeed = 84, reverse = 35, accel = 82, turn = 2.20, driftTurn = 3.00, boost = 16 },
-	onibus = { name = "Ônibus de Osasco", maxSpeed = 66, reverse = 26, accel = 56, turn = 1.80, driftTurn = 2.35, boost = 12 },
-}
+local updateSpecsBind = Instance.new("BindableFunction")
+updateSpecsBind.Name = "CorreMalucoUpdateVehicleSpecs"
+updateSpecsBind.Parent = ServerStorage
 
 local function getSpawnPosForSlot(slot)
 	local row = math.floor((slot - 1) / 4)
@@ -50,6 +48,25 @@ local function getSpawnPosForSlot(slot)
 	local x = -760 + (col - 1.5) * 13
 	local z = 102 + row * 22
 	return Vector3.new(x, 4.2, z)
+end
+
+local function applySpecsToModel(model, vehicleId, upgradeLevels)
+	local spec = OsascoConfig.ComputeVehicleSpecs(vehicleId, upgradeLevels)
+	model:SetAttribute("MaxSpeed", spec.maxSpeed)
+	model:SetAttribute("ReverseSpeed", spec.reverse)
+	model:SetAttribute("Accel", spec.accel)
+	model:SetAttribute("TurnRate", spec.turn)
+	model:SetAttribute("DriftTurnRate", spec.driftTurn)
+	model:SetAttribute("BoostBonus", spec.boost)
+	model:SetAttribute("JumpMult", spec.jumpMult)
+	model:SetAttribute("DriftChargeMult", spec.driftChargeMult)
+	model:SetAttribute("GripMult", spec.gripMult)
+
+	local seat = model:FindFirstChild("DriverSeat")
+	if seat and seat:IsA("VehicleSeat") then
+		seat.MaxSpeed = spec.maxSpeed + 20
+	end
+	return spec
 end
 
 local function weldPart(model, root, name, size, relCF, color, material, shape, canCollide, massless)
@@ -61,6 +78,8 @@ local function weldPart(model, root, name, size, relCF, color, material, shape, 
 	p.Color = color
 	p.Material = material or Enum.Material.SmoothPlastic
 	p.CanCollide = canCollide == true
+	p.CanQuery = (canCollide == true)
+	p.CanTouch = (canCollide == true)
 	p.Massless = massless ~= false
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
@@ -103,6 +122,7 @@ local function addHeadlightsAndTaillights(model, chassis, halfX, yOff, frontZ, b
 		spot.Brightness = 2.4
 		spot.Color = Color3.fromRGB(255, 245, 205)
 		spot.Parent = farol
+		farol:SetAttribute("VisualLightHost", true)
 		weldPart(model, chassis, "Lanterna", Vector3.new(1.5, 0.7, 0.3), CFrame.new(sx, yOff, backZ), Color3.fromRGB(165, 25, 25), Enum.Material.Neon, nil, false, true)
 	end
 end
@@ -161,9 +181,9 @@ local function addWheelsAndTrails(model, chassis, wheelX, wheelY, wheelZ, wheelD
 	end
 end
 
-local function createVehicle(player, vehicleId, spawnCF, slot)
-	local spec = VEHICLE_SPECS[vehicleId] or VEHICLE_SPECS.taxi
-	local vId = VEHICLE_SPECS[vehicleId] and vehicleId or "taxi"
+local function createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
+	local def = OsascoConfig.VEHICLE_BY_ID[vehicleId] or OsascoConfig.VEHICLES[1]
+	local vId = def.id
 	local defaultPos = getSpawnPosForSlot(slot)
 	local baseCF = spawnCF or CFrame.new(defaultPos)
 
@@ -171,17 +191,12 @@ local function createVehicle(player, vehicleId, spawnCF, slot)
 	model.Name = "Carro_" .. tostring(player.UserId)
 	model:SetAttribute("OwnerUserId", player.UserId)
 	model:SetAttribute("VehicleId", vId)
-	model:SetAttribute("MaxSpeed", spec.maxSpeed)
-	model:SetAttribute("ReverseSpeed", spec.reverse)
-	model:SetAttribute("Accel", spec.accel)
-	model:SetAttribute("TurnRate", spec.turn)
-	model:SetAttribute("DriftTurnRate", spec.driftTurn)
-	model:SetAttribute("BoostBonus", spec.boost)
+	model:SetAttribute("VehicleOwnerReady", true)
+	model:SetAttribute("LastSwapAt", os.clock())
 	model:SetAttribute("SpawnX", defaultPos.X)
 	model:SetAttribute("SpawnY", defaultPos.Y)
 	model:SetAttribute("SpawnZ", defaultPos.Z)
 
-	-- Dimensões do chassi por tipo de veículo
 	local chSize = Vector3.new(7.4, 1.8, 14.2)
 	local seatY, seatZ = 1.25, 0.4
 	if vId == "moto" then
@@ -212,18 +227,15 @@ local function createVehicle(player, vehicleId, spawnCF, slot)
 	chassis.Parent = model
 	model.PrimaryPart = chassis
 
-	-- Underglow (ativado por skins especiais)
 	local underglow = weldPart(model, chassis, "NeonBaixo", Vector3.new(chSize.X * 0.82, 0.25, chSize.Z * 0.78), CFrame.new(0, -chSize.Y * 0.55, 0), Color3.fromRGB(255, 215, 50), Enum.Material.Neon, nil, false, true)
 	underglow.Transparency = 1
 	underglow:SetAttribute("SkinRole", "Underglow")
 
-	-- Monta a carroceria específica de cada um dos 5 veículos!
 	if vId == "moto" then
 		addWheelsAndTrails(model, chassis, 1.5, -1.0, 3.2, 2.4, -1.9)
 		local carenagem = weldPart(model, chassis, "Carenagem", Vector3.new(2.4, 1.6, 3.2), CFrame.new(0, 1.1, -2.5), Color3.fromRGB(220, 48, 42), Enum.Material.SmoothPlastic, nil, false, true)
 		carenagem:SetAttribute("SkinRole", "Primary")
 		weldPart(model, chassis, "Guidao", Vector3.new(3.6, 0.35, 0.35), CFrame.new(0, 2.1, -2.6), Color3.fromRGB(40, 44, 52), Enum.Material.Metal, nil, false, true)
-		-- Baú de entregas "DOGÃO EXPRESS"
 		local bau = weldPart(model, chassis, "BauDogao", Vector3.new(3.0, 2.8, 3.0), CFrame.new(0, 2.1, 2.8), Color3.fromRGB(220, 45, 40), Enum.Material.SmoothPlastic, nil, false, true)
 		bau:SetAttribute("SkinRole", "Accent")
 		addLabel(bau, Enum.NormalId.Back, "DOGÃO EXPRESS", Color3.fromRGB(255, 225, 65))
@@ -238,7 +250,6 @@ local function createVehicle(player, vehicleId, spawnCF, slot)
 		local teto = weldPart(model, chassis, "CabineTeto", Vector3.new(6.4, 0.45, 5.2), CFrame.new(0, 2.95, 0.6), Color3.fromRGB(248, 198, 28), Enum.Material.Metal, nil, false, true)
 		teto:SetAttribute("SkinRole", "Primary")
 		weldPart(model, chassis, "ParaBrisa", Vector3.new(6.2, 1.8, 0.3), CFrame.new(0, 1.95, -1.9) * CFrame.Angles(math.rad(-35), 0, 0), Color3.fromRGB(70, 145, 210), Enum.Material.Glass, nil, false, true)
-		-- Aerofólio esportivo!
 		local asa = weldPart(model, chassis, "Aerofolio", Vector3.new(7.6, 0.35, 1.4), CFrame.new(0, 2.15, 6.6), Color3.fromRGB(25, 27, 32), Enum.Material.Metal, nil, false, true)
 		asa:SetAttribute("SkinRole", "Accent")
 		for _, sx in ipairs({ -2.4, 2.4 }) do
@@ -255,7 +266,6 @@ local function createVehicle(player, vehicleId, spawnCF, slot)
 		local teto = weldPart(model, chassis, "CabineTeto", Vector3.new(7.4, 0.55, 5.2), CFrame.new(0, 4.15, -0.4), Color3.fromRGB(248, 198, 28), Enum.Material.SmoothPlastic, nil, false, true)
 		teto:SetAttribute("SkinRole", "Primary")
 		weldPart(model, chassis, "ParaBrisa", Vector3.new(7.0, 2.4, 0.35), CFrame.new(0, 2.85, -2.9) * CFrame.Angles(math.rad(-18), 0, 0), Color3.fromRGB(80, 155, 210), Enum.Material.Glass, nil, false, true)
-		-- Caçamba + Santo-Antônio
 		local cacamba = weldPart(model, chassis, "Cacamba", Vector3.new(7.8, 1.4, 5.2), CFrame.new(0, 1.6, 5.0), Color3.fromRGB(35, 38, 44), Enum.Material.Metal, nil, false, true)
 		cacamba:SetAttribute("SkinRole", "Accent")
 		weldPart(model, chassis, "BarraTeto", Vector3.new(6.6, 0.45, 0.45), CFrame.new(0, 4.65, -2.1), Color3.fromRGB(255, 245, 190), Enum.Material.Neon, nil, false, true)
@@ -274,14 +284,14 @@ local function createVehicle(player, vehicleId, spawnCF, slot)
 		addLabel(letreiro, Enum.NormalId.Front, "CORRE OSASCO", Color3.fromRGB(20, 20, 20))
 		addHeadlightsAndTaillights(model, chassis, 2.8, 0.4, -11.8, 11.8)
 
-	else -- Táxi Clássico
+	else
 		addWheelsAndTrails(model, chassis, 3.4, -1.1, 4.5, 2.7, -2.2)
-		for _, def in ipairs({
+		for _, specPart in ipairs({
 			{ "Capo", Vector3.new(7.2, 0.6, 5.2), CFrame.new(0, 1.15, -4.2) },
 			{ "PortaMalas", Vector3.new(7.2, 0.7, 3.6), CFrame.new(0, 1.2, 5.0) },
 			{ "CabineTeto", Vector3.new(6.4, 0.5, 5.6), CFrame.new(0, 3.6, 0.6) },
 		}) do
-			local bp = weldPart(model, chassis, def[1], def[2], def[3], Color3.fromRGB(252, 205, 35), Enum.Material.SmoothPlastic, nil, false, true)
+			local bp = weldPart(model, chassis, specPart[1], specPart[2], specPart[3], Color3.fromRGB(252, 205, 35), Enum.Material.SmoothPlastic, nil, false, true)
 			bp:SetAttribute("SkinRole", "Primary")
 		end
 		weldPart(model, chassis, "ParaBrisa", Vector3.new(6.2, 2.2, 0.35), CFrame.new(0, 2.35, -2.0) * CFrame.Angles(math.rad(-22), 0, 0), Color3.fromRGB(90, 165, 220), Enum.Material.Glass, nil, false, true)
@@ -302,11 +312,9 @@ local function createVehicle(player, vehicleId, spawnCF, slot)
 		addLabel(signTop, Enum.NormalId.Back, "CORRE MALUCO", Color3.fromRGB(25, 25, 25))
 	end
 
-	-- Placa traseira (em todos os veículos)
 	local plate = weldPart(model, chassis, "PlacaCarro", Vector3.new(2.4, 0.7, 0.2), CFrame.new(0, -0.1, chSize.Z / 2 + 0.15), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false, true)
 	addLabel(plate, Enum.NormalId.Back, "OSA-18", Color3.fromRGB(20, 45, 110))
 
-	-- VehicleSeat + ProximityPrompt exclusivo do dono
 	local seat = Instance.new("VehicleSeat")
 	seat.Name = "DriverSeat"
 	seat.Size = Vector3.new(2.4, 0.8, 2.4)
@@ -314,7 +322,6 @@ local function createVehicle(player, vehicleId, spawnCF, slot)
 	seat.Color = Color3.fromRGB(40, 42, 48)
 	seat.Material = Enum.Material.SmoothPlastic
 	seat.HeadsUpDisplay = false
-	seat.MaxSpeed = spec.maxSpeed + 20
 	seat.Torque = 10
 	seat.TurnSpeed = 2
 	seat.CanCollide = false
@@ -325,9 +332,11 @@ local function createVehicle(player, vehicleId, spawnCF, slot)
 	seatWeld.Part1 = seat
 	seatWeld.Parent = seat
 
+	applySpecsToModel(model, vId, upgradeLevels)
+
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Dirigir"
-	prompt.ObjectText = spec.name .. " (" .. player.DisplayName .. ")"
+	prompt.ObjectText = def.name .. " (" .. player.DisplayName .. ")"
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 13
 	prompt.RequiresLineOfSight = false
@@ -412,6 +421,8 @@ local function triggerHonkEffect(car)
 	ring.Transparency = 0.35
 	ring.Anchored = true
 	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
 	ring.Parent = carsFolder
 
 	task.spawn(function()
@@ -439,8 +450,9 @@ local function resetCar(car)
 	if not chassis then
 		return
 	end
+	local b = OsascoConfig.ROAD_GRID.bounds
 	local pos = chassis.Position
-	local outOfBounds = pos.Y < -5 or pos.Z < -420 or pos.Z > 540 or pos.X < -1220 or pos.X > 1360
+	local outOfBounds = pos.Y < -5 or pos.Z < b.minZ + 60 or pos.Z > b.maxZ or pos.X < b.minX - 20 or pos.X > b.maxX + 20
 	local targetCF
 	if outOfBounds then
 		targetCF = CFrame.new(car:GetAttribute("SpawnX") or -760, (car:GetAttribute("SpawnY") or 4.2) + 1.5, car:GetAttribute("SpawnZ") or 102)
@@ -460,15 +472,35 @@ end
 
 local playerCars = {}
 local playerSlots = {}
-local nextSlot = 0
+local occupiedSlots = {}
+local remoteCooldowns = {}
 
-local function swapPlayerVehicle(player, vehicleId)
-	local slot = playerSlots[player]
-	if not slot then
-		nextSlot = (nextSlot % 16) + 1
-		slot = nextSlot
-		playerSlots[player] = slot
+local function allocateSlot(player)
+	if playerSlots[player] then
+		return playerSlots[player]
 	end
+	for i = 1, 16 do
+		if not occupiedSlots[i] then
+			occupiedSlots[i] = player
+			playerSlots[player] = i
+			return i
+		end
+	end
+	local fallback = 1
+	playerSlots[player] = fallback
+	return fallback
+end
+
+local function freeSlot(player)
+	local slot = playerSlots[player]
+	if slot and occupiedSlots[slot] == player then
+		occupiedSlots[slot] = nil
+	end
+	playerSlots[player] = nil
+end
+
+local function swapPlayerVehicle(player, vehicleId, upgradeLevels)
+	local slot = allocateSlot(player)
 
 	local oldCar = playerCars[player]
 	local spawnCF = nil
@@ -494,7 +526,7 @@ local function swapPlayerVehicle(player, vehicleId)
 		oldCar:Destroy()
 	end
 
-	local newCar = createVehicle(player, vehicleId, spawnCF, slot)
+	local newCar = createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
 	playerCars[player] = newCar
 
 	if wasSeated and hum and hum.Parent then
@@ -510,8 +542,52 @@ local function swapPlayerVehicle(player, vehicleId)
 	return newCar
 end
 
-spawnBind.OnInvoke = function(player, vehicleId)
-	return swapPlayerVehicle(player, vehicleId)
+spawnBind.OnInvoke = function(player, vehicleId, upgradeLevels)
+	return swapPlayerVehicle(player, vehicleId, upgradeLevels)
+end
+
+updateSpecsBind.OnInvoke = function(player, vehicleId, upgradeLevels)
+	local car = playerCars[player]
+	if car and car.Parent and car:GetAttribute("VehicleId") == vehicleId then
+		return applySpecsToModel(car, vehicleId, upgradeLevels)
+	end
+	return nil
+end
+
+local function findSafeSummonCF(player, car)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return nil
+	end
+
+	local baseFwd = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	if baseFwd.Magnitude < 0.05 then
+		baseFwd = Vector3.new(0, 0, -1)
+	end
+	baseFwd = baseFwd.Unit
+	local right = Vector3.new(-baseFwd.Z, 0, baseFwd.X)
+
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.FilterDescendantsInstances = { char, car, carsFolder }
+
+	local candidates = { baseFwd, right, -right, -baseFwd }
+	for _, dir in ipairs(candidates) do
+		local dist = 12
+		local wallHit = Workspace:Raycast(root.Position + Vector3.new(0, 1.5, 0), dir * (dist + 3), rayParams)
+		if not wallHit then
+			local testPos = root.Position + dir * dist
+			local floorHit = Workspace:Raycast(testPos + Vector3.new(0, 8, 0), Vector3.new(0, -18, 0), rayParams)
+			if floorHit and floorHit.Position.Y >= 0.2 then
+				local safePos = Vector3.new(testPos.X, floorHit.Position.Y + 3.2, testPos.Z)
+				return CFrame.lookAt(safePos, safePos + dir)
+			end
+		end
+	end
+
+	local fallbackPos = Vector3.new(car:GetAttribute("SpawnX") or -760, (car:GetAttribute("SpawnY") or 4.2) + 1.5, car:GetAttribute("SpawnZ") or 102)
+	return CFrame.new(fallbackPos)
 end
 
 local function summonCarToPlayer(player)
@@ -520,22 +596,22 @@ local function summonCarToPlayer(player)
 		return
 	end
 	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local seat = car:FindFirstChild("DriverSeat")
 	local chassis = car:FindFirstChild("Chassi")
-	if not root or not hum or not seat or not chassis or seat.Occupant then
+	if not hum or not seat or not chassis or seat.Occupant then
 		return
 	end
 
-	local fwd = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
-	if fwd.Magnitude < 0.05 then
-		fwd = Vector3.new(0, 0, -1)
+	local safeCF = findSafeSummonCF(player, car)
+	if not safeCF then
+		return
 	end
-	local targetPos = root.Position + fwd.Unit * 11 + Vector3.new(0, 2.8, 0)
 	chassis.AssemblyLinearVelocity = Vector3.zero
 	chassis.AssemblyAngularVelocity = Vector3.zero
-	car:PivotTo(CFrame.lookAt(targetPos, targetPos + fwd.Unit))
+	car:PivotTo(safeCF)
+	car:SetAttribute("LastSwapAt", os.clock())
+
 	task.defer(function()
 		if hum.Parent and not seat.Occupant then
 			seat:Sit(hum)
@@ -543,21 +619,51 @@ local function summonCarToPlayer(player)
 	end)
 end
 
+local ACTION_COOLDOWNS = {
+	Honk = 0.8,
+	Reset = 2.0,
+	Summon = 2.5,
+}
+
+local function checkCooldown(player, action)
+	local limit = ACTION_COOLDOWNS[action] or 1.0
+	local now = os.clock()
+	local tbl = remoteCooldowns[player]
+	if not tbl then
+		tbl = {}
+		remoteCooldowns[player] = tbl
+	end
+	if (tbl[action] or 0) + limit > now then
+		return false
+	end
+	tbl[action] = now
+	return true
+end
+
 carEvent.OnServerEvent:Connect(function(player, action)
+	if type(action) ~= "string" then
+		return
+	end
 	local car = playerCars[player]
 	if not car or not car.Parent then
 		return
 	end
+	if not checkCooldown(player, action) then
+		return
+	end
+
 	if action == "Summon" then
 		summonCarToPlayer(player)
 		return
 	end
+
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local seat = hum and hum.SeatPart
 	if not seat or seat.Parent ~= car then
 		return
 	end
+
 	if action == "Honk" then
 		triggerHonkEffect(car)
 	elseif action == "Reset" then
@@ -565,10 +671,17 @@ carEvent.OnServerEvent:Connect(function(player, action)
 	end
 end)
 
+-- Aguarda GaragemServer spawnar o veículo salvo do jogador; evita double-spawn visível!
 local function onPlayerAdded(player)
-	if not playerCars[player] then
-		swapPlayerVehicle(player, "taxi")
-	end
+	task.spawn(function()
+		local waited = 0
+		while player.Parent and not playerCars[player] and waited < 2.5 do
+			waited += task.wait(0.1)
+		end
+		if player.Parent and not playerCars[player] then
+			swapPlayerVehicle(player, "taxi", nil)
+		end
+	end)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
@@ -578,10 +691,11 @@ Players.PlayerRemoving:Connect(function(player)
 		car:Destroy()
 	end
 	playerCars[player] = nil
-	playerSlots[player] = nil
+	remoteCooldowns[player] = nil
+	freeSlot(player)
 end)
 for _, plr in ipairs(Players:GetPlayers()) do
-	task.spawn(onPlayerAdded, plr)
+	onPlayerAdded(plr)
 end
 
-print("Corre Maluco: 5 veiculos multiplayer prontos")
+print("Corre Maluco V4: 5 veiculos multiplayer, baias dinamicas e summon seguro prontos")
