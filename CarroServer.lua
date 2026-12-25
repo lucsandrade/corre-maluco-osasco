@@ -389,7 +389,11 @@ local function createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
 		end
 	end)
 
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = carsFolder
+	pcall(function()
+		model:AddPersistentPlayer(player)
+	end)
 	return model
 end
 
@@ -488,9 +492,9 @@ local function resetCar(car)
 	if not chassis then
 		return
 	end
-	local b = OsascoConfig.ROAD_GRID.bounds
+	local lim = OsascoConfig.MAP_LIMITS
 	local pos = chassis.Position
-	local outOfBounds = pos.Y < -5 or pos.Z < b.minZ + 60 or pos.Z > b.maxZ or pos.X < b.minX - 20 or pos.X > b.maxX + 20
+	local outOfBounds = pos.Y < -5 or pos.Z < lim.minZ - 5 or pos.Z > lim.maxZ + 5 or pos.X < lim.minX - 5 or pos.X > lim.maxX + 5
 	local targetCF
 	if outOfBounds then
 		targetCF = CFrame.new(car:GetAttribute("SpawnX") or -760, (car:GetAttribute("SpawnY") or 4.2) + 1.5, car:GetAttribute("SpawnZ") or 102)
