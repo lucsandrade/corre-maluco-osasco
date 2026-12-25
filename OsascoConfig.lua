@@ -3,10 +3,61 @@
 -- Fonte única de verdade para veículos, skins, upgrades, pontos de Osasco, desafios, vias e HUD responsiva.
 
 local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
 
 local OsascoConfig = {}
 
--- 1. Grade de vias e limites do mapa 2x de Osasco
+-- 0. Assets gratuitos validados da Creator Store (Áudio + Textura de Asfalto)
+OsascoConfig.SOUNDS = {
+	MotorLoop = "rbxassetid://80317022777602",
+	DriftSkid = "rbxassetid://9120399077",
+	Buzina = "rbxassetid://127513531122725",
+	TurboBoost = "rbxassetid://94512269839771",
+	Impacto = "rbxassetid://129190394997533",
+	SirenePatrulha = "rbxassetid://9117810961",
+	FlashRadar = "rbxassetid://17208312548",
+	DinheiroCash = "rbxassetid://1319346243",
+	MoedaPickup = "rbxassetid://93529351909119",
+	RadioOsasco = "rbxassetid://9047766540",
+}
+
+OsascoConfig.TEXTURES = {
+	-- Enum.Material.Asphalt nativo usado diretamente (sem Decal ID incompatível com Texture)
+	asphalt = nil,
+}
+
+function OsascoConfig.PlaySFX(soundKey, volume, pitch)
+	if workspace:GetAttribute("OsascoAudioMode") == "MUDO" then
+		return
+	end
+	local audioFolder = ReplicatedStorage:FindFirstChild("OsascoAudio")
+	local tpl = audioFolder and audioFolder:FindFirstChild(soundKey)
+	local sfx
+	if tpl and tpl:IsA("Sound") then
+		sfx = tpl:Clone()
+	elseif OsascoConfig.SOUNDS[soundKey] then
+		sfx = Instance.new("Sound")
+		sfx.SoundId = OsascoConfig.SOUNDS[soundKey]
+	else
+		return
+	end
+	sfx.Name = "SFX_" .. tostring(soundKey)
+	sfx.Looped = false
+	sfx.Volume = math.clamp(tonumber(volume) or 0.4, 0, 1)
+	sfx.PlaybackSpeed = math.clamp(tonumber(pitch) or 1.0, 0.4, 2.5)
+	sfx.Parent = SoundService
+	sfx:Play()
+	sfx.Ended:Connect(function()
+		if sfx.Parent then
+			sfx:Destroy()
+		end
+	end)
+	Debris:AddItem(sfx, 8)
+end
+
+-- 1. Grade de vias, limites físicos e Delegacia do mapa 2x de Osasco
 OsascoConfig.ROAD_GRID = {
 	horizontalZ = { -240, 40, 260, 440 },
 	verticalX = { -760, -200, 340, 620, 920 },
@@ -16,6 +67,21 @@ OsascoConfig.ROAD_GRID = {
 		minZ = -580,
 		maxZ = 520,
 	},
+}
+
+OsascoConfig.MAP_LIMITS = {
+	minX = -1170,
+	maxX = 1310,
+	minZ = -422,
+	maxZ = 495,
+}
+
+OsascoConfig.JAIL = {
+	cellPos = Vector3.new(-120, 3.5, -326),
+	releasePos = Vector3.new(-120, 3.0, -286),
+	carPos = Vector3.new(-145, 4.2, -252),
+	triggerPos = Vector3.new(-120, 3.0, -296),
+	bailCost = 60,
 }
 
 -- 2. Os 5 veículos oficiais (IDs preservados para retrocompatibilidade do DataStore)
@@ -240,7 +306,7 @@ OsascoConfig.LOCATIONS = {
 	{ name = "Vila Yara Sul", pos = Vector3.new(960, 1.0, 244) },
 }
 
--- 6. Desafios persistentes (4 IDs originais preservados + 4 novos)
+-- 6. Desafios persistentes (8 anteriores preservados + 4 novos)
 OsascoConfig.CHALLENGES = {
 	{ id = "corrida1", title = "Primeiro Corre (1 corrida)", goal = 1, reward = 30 },
 	{ id = "dogao5", title = "Caçador de Dogão (5 Dogões)", goal = 5, reward = 50 },
@@ -250,6 +316,10 @@ OsascoConfig.CHALLENGES = {
 	{ id = "combo4", title = "Mestre do Combo (Combo x4)", goal = 4, reward = 85 },
 	{ id = "fuga3", title = "Despista Patrulha (3 fugas)", goal = 3, reward = 120 },
 	{ id = "dogao15", title = "Rei do Dogão (15 Dogões)", goal = 15, reward = 140 },
+	{ id = "drift5", title = "Rei do Drift (5 turbos)", goal = 5, reward = 65 },
+	{ id = "vip3", title = "Motorista VIP (3 corridas VIP)", goal = 3, reward = 95 },
+	{ id = "ring5", title = "Caçador de Anéis (5 portais)", goal = 5, reward = 70 },
+	{ id = "speed1", title = "Pé na Tábua (100+ km/h)", goal = 1, reward = 55 },
 }
 
 OsascoConfig.CHALLENGE_BY_ID = {}
