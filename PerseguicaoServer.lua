@@ -75,6 +75,7 @@ local HORIZ_Z = OsascoConfig.ROAD_GRID.horizontalZ
 local VERT_X = OsascoConfig.ROAD_GRID.verticalX
 local LIMITS = OsascoConfig.MAP_LIMITS
 local JAIL = OsascoConfig.JAIL
+local BRIDGE_XS = { -480, 80, 1180 }
 
 local function nearestValue(list, val)
 	local best = list[1]
@@ -90,6 +91,16 @@ local function nearestValue(list, val)
 end
 
 local function computeRoadSteerPos(fromPos, targetPos, rayParams)
+	-- Se a viatura e o jogador estão em lados opostos do Rio Tietê, usa um dos 3 viadutos!
+	if (fromPos.Z < -527) ~= (targetPos.Z < -527) then
+		local bestBridgeX = nearestValue(BRIDGE_XS, fromPos.X)
+		if math.abs(fromPos.X - bestBridgeX) >= 22 then
+			local approachZ = fromPos.Z < -527 and -690 or -250
+			return Vector3.new(bestBridgeX, fromPos.Y, approachZ)
+		end
+		return Vector3.new(bestBridgeX, fromPos.Y, targetPos.Z < -527 and -690 or -250)
+	end
+
 	local flatFrom = Vector3.new(fromPos.X, fromPos.Y + 2.0, fromPos.Z)
 	local flatDelta = Vector3.new(targetPos.X - fromPos.X, 0, targetPos.Z - fromPos.Z)
 	local dist = flatDelta.Magnitude
@@ -206,7 +217,7 @@ local function startChase(player, reasonText, carPos, carLook, rayParams)
 	if not st.patrol or not st.patrol.Parent then
 		local rawSpawn = carPos - carLook * 95
 		local clampedX = math.clamp(rawSpawn.X, LIMITS.minX + 40, LIMITS.maxX - 40)
-		local clampedZ = math.clamp(rawSpawn.Z, -260, 460)
+		local clampedZ = math.clamp(rawSpawn.Z, LIMITS.minZ + 30, LIMITS.maxZ - 20)
 		local spawnPos = Vector3.new(clampedX, math.max(carPos.Y, 3.0), clampedZ)
 		spawnPos = Vector3.new(spawnPos.X, sampleRoadY(spawnPos, carPos.Y, rayParams), spawnPos.Z)
 		local model, gA, gV = createPatrolCar(player, spawnPos)
@@ -506,7 +517,7 @@ task.spawn(function()
 									nextXZ = Vector3.new(
 										math.clamp(nextXZ.X, LIMITS.minX + 20, LIMITS.maxX - 20),
 										st.patrolPos.Y,
-										math.clamp(nextXZ.Z, -300, 480)
+										math.clamp(nextXZ.Z, LIMITS.minZ + 30, LIMITS.maxZ - 20)
 									)
 									local roadY = sampleRoadY(nextXZ, st.patrolPos.Y, rayParams)
 									st.patrolPos = Vector3.new(nextXZ.X, roadY, nextXZ.Z)
