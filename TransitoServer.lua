@@ -92,8 +92,6 @@ local function createTrafficCar(index, color)
 		end
 		shell.Parent = model
 		shell:PivotTo(rootCF * CFrame.new(0, -1.3 + halfH, 0))
-		makePart(model, "Farol", Vector3.new(4.4, 0.45, 0.2), CFrame.new(0, -0.1, -6.7), rootCF, Color3.fromRGB(255, 248, 200), Enum.Material.Neon, false)
-		makePart(model, "Lanterna", Vector3.new(4.4, 0.45, 0.2), CFrame.new(0, -0.1, 6.7), rootCF, Color3.fromRGB(215, 35, 35), Enum.Material.Neon, false)
 		return model
 	end
 	makePart(model, "Cabine", Vector3.new(6.0, 2.0, 6.2), CFrame.new(0, 1.9, 0.5), rootCF, color, Enum.Material.SmoothPlastic, false)
