@@ -27,7 +27,7 @@ local carEvent = Instance.new("RemoteEvent")
 carEvent.Name = "CorreMalucoCarroEvent"
 carEvent.Parent = ReplicatedStorage
 
-for _, bName in ipairs({ "CorreMalucoSpawnVehicle", "CorreMalucoUpdateVehicleSpecs" }) do
+for _, bName in ipairs({ "CorreMalucoSpawnVehicle", "CorreMalucoUpdateVehicleSpecs", "CorreMalucoParkAtJail" }) do
 	local old = ServerStorage:FindFirstChild(bName)
 	if old then
 		old:Destroy()
@@ -41,6 +41,25 @@ spawnBind.Parent = ServerStorage
 local updateSpecsBind = Instance.new("BindableFunction")
 updateSpecsBind.Name = "CorreMalucoUpdateVehicleSpecs"
 updateSpecsBind.Parent = ServerStorage
+
+local parkAtJailBind = Instance.new("BindableFunction")
+parkAtJailBind.Name = "CorreMalucoParkAtJail"
+parkAtJailBind.Parent = ServerStorage
+
+local HORN_PITCH_MULT = {
+	moto = 1.28,
+	esportivo = 1.04,
+	taxi = 1.0,
+	camionete = 0.88,
+	onibus = 0.72,
+}
+
+local function fireGameHook(player, eventType, data)
+	local hook = ServerStorage:FindFirstChild("CorreMalucoGameHook")
+	if hook and hook:IsA("BindableEvent") then
+		hook:Fire(player, eventType, data)
+	end
+end
 
 local function getSpawnPosForSlot(slot)
 	local row = math.floor((slot - 1) / 4)
@@ -137,7 +156,7 @@ local function addWheelsAndTrails(model, chassis, wheelX, wheelY, wheelZ, wheelD
 	for _, w in ipairs(wheelOffsets) do
 		local skid = weldPart(model, chassis, "Skid_" .. w.name, Vector3.new(wheelDiam, wheelDiam, wheelDiam), CFrame.new(w.x, wheelY, w.z), Color3.fromRGB(30, 30, 30), Enum.Material.SmoothPlastic, Enum.PartType.Ball, true, false)
 		skid.Transparency = 1
-		skid.CustomPhysicalProperties = PhysicalProperties.new(0.8, 0.01, 0.0, 100, 100)
+		skid.CustomPhysicalProperties = PhysicalProperties.new(0.9, 0.01, 0.0, 100, 100)
 
 		weldPart(model, chassis, "Roda_" .. w.name, Vector3.new(1.25, wheelDiam, wheelDiam), CFrame.new(w.x * 1.05, wheelY, w.z), Color3.fromRGB(32, 34, 38), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder, false, true)
 		weldPart(model, chassis, "Calota_" .. w.name, Vector3.new(1.35, wheelDiam * 0.56, wheelDiam * 0.56), CFrame.new(w.x * 1.06, wheelY, w.z), Color3.fromRGB(220, 224, 232), Enum.Material.Metal, Enum.PartType.Cylinder, false, true)
@@ -220,7 +239,7 @@ local function createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
 	chassis.Color = Color3.fromRGB(248, 198, 28)
 	chassis.Material = Enum.Material.SmoothPlastic
 	chassis.CanCollide = true
-	chassis.CustomPhysicalProperties = PhysicalProperties.new(1.1, 0.02, 0.0, 100, 100)
+	chassis.CustomPhysicalProperties = PhysicalProperties.new(1.0, 0.01, 0.0, 100, 100)
 	chassis.TopSurface = Enum.SurfaceType.Smooth
 	chassis.BottomSurface = Enum.SurfaceType.Smooth
 	chassis:SetAttribute("SkinRole", "Primary")
@@ -381,12 +400,31 @@ local honkPhrases = {
 	"PASSA QUE É DOGÃO!",
 }
 
-local function triggerHonkEffect(car)
+local function triggerHonkEffect(player, car)
 	local chassis = car and car:FindFirstChild("Chassi")
 	if not chassis then
 		return
 	end
 	car:SetAttribute("LastHonkTime", os.clock())
+
+	-- Som 3D da buzina no chassi (audível para todos os jogadores próximos!)
+	local vId = car:GetAttribute("VehicleId") or "taxi"
+	local oldSnd = chassis:FindFirstChild("Buzina3D")
+	if oldSnd then
+		oldSnd:Destroy()
+	end
+	local snd = Instance.new("Sound")
+	snd.Name = "Buzina3D"
+	snd.SoundId = (OsascoConfig.SOUNDS and OsascoConfig.SOUNDS.Buzina) or "rbxassetid://127513531122725"
+	snd.Volume = 0.45
+	snd.PlaybackSpeed = HORN_PITCH_MULT[vId] or 1.0
+	snd.RollOffMaxDistance = 120
+	snd.Parent = chassis
+	snd:Play()
+	game:GetService("Debris"):AddItem(snd, 3)
+
+	-- Notifica PerseguicaoServer para detectar provocação em frente à Delegacia
+	fireGameHook(player, "HonkNear", chassis.Position)
 
 	local oldBill = chassis:FindFirstChild("BuzinaGui")
 	if oldBill then
@@ -566,31 +604,50 @@ local function findSafeSummonCF(player, car)
 		baseFwd = Vector3.new(0, 0, -1)
 	end
 	baseFwd = baseFwd.Unit
-	local right = Vector3.new(-baseFwd.Z, 0, baseFwd.X)
+	local angles = { 0, 45, -45, 90, -90, 135, -135, 180 }
+
+	local whitelist = {}
+	local mapa = Workspace:FindFirstChild("MapaLimpo")
+	local predios = Workspace:FindFirstChild("PrediosOsasco")
+	if mapa then table.insert(whitelist, mapa) end
+	if predios then table.insert(whitelist, predios) end
 
 	local rayParams = RaycastParams.new()
-	rayParams.FilterType = Enum.RaycastFilterType.Exclude
-	rayParams.FilterDescendantsInstances = { char, car, carsFolder }
+	rayParams.FilterType = Enum.RaycastFilterType.Include
+	rayParams.FilterDescendantsInstances = whitelist
+	rayParams.RespectCanCollide = true
 
-	local candidates = { baseFwd, right, -right, -baseFwd }
-	for _, dir in ipairs(candidates) do
-		local dist = 12
-		local wallHit = Workspace:Raycast(root.Position + Vector3.new(0, 1.5, 0), dir * (dist + 3), rayParams)
-		if not wallHit then
-			local testPos = root.Position + dir * dist
-			local floorHit = Workspace:Raycast(testPos + Vector3.new(0, 8, 0), Vector3.new(0, -18, 0), rayParams)
-			if floorHit and floorHit.Position.Y >= 0.2 then
-				local safePos = Vector3.new(testPos.X, floorHit.Position.Y + 3.2, testPos.Z)
-				return CFrame.lookAt(safePos, safePos + dir)
+	local limits = OsascoConfig.MAP_LIMITS
+	for _, dist in ipairs({ 11, 7 }) do
+		for _, deg in ipairs(angles) do
+			local r = math.rad(deg)
+			local cosR, sinR = math.cos(r), math.sin(r)
+			local dir = Vector3.new(baseFwd.X * cosR - baseFwd.Z * sinR, 0, baseFwd.X * sinR + baseFwd.Z * cosR)
+			local wallHit = Workspace:Raycast(root.Position + Vector3.new(0, 2.0, 0), dir * (dist + 3), rayParams)
+			if not wallHit then
+				local tx = math.clamp(root.Position.X + dir.X * dist, limits.minX + 12, limits.maxX - 12)
+				local tz = math.clamp(root.Position.Z + dir.Z * dist, limits.minZ + 12, limits.maxZ - 12)
+				local floorHit = Workspace:Raycast(Vector3.new(tx, root.Position.Y + 14, tz), Vector3.new(0, -30, 0), rayParams)
+				if floorHit and floorHit.Position.Y >= 0.0 then
+					local safePos = Vector3.new(tx, floorHit.Position.Y + 3.2, tz)
+					return CFrame.lookAt(safePos, safePos + dir)
+				end
 			end
 		end
 	end
 
-	local fallbackPos = Vector3.new(car:GetAttribute("SpawnX") or -760, (car:GetAttribute("SpawnY") or 4.2) + 1.5, car:GetAttribute("SpawnZ") or 102)
-	return CFrame.new(fallbackPos)
+	-- Último recurso seguro: bem acima do jogador (NUNCA devolve pro Km 18!)
+	local fx = math.clamp(root.Position.X, limits.minX + 15, limits.maxX - 15)
+	local fz = math.clamp(root.Position.Z, limits.minZ + 15, limits.maxZ - 15)
+	local safePos = Vector3.new(fx, math.max(root.Position.Y + 4.5, 4.5), fz)
+	return CFrame.lookAt(safePos, safePos + baseFwd)
 end
 
 local function summonCarToPlayer(player)
+	if player:GetAttribute("OsascoJailed") == true then
+		carEvent:FireClient(player, { kind = "Toast", text = "⛓️ Você está preso! Aguarde ou pague a fiança." })
+		return
+	end
 	local car = playerCars[player]
 	if not car or not car.Parent then
 		return
@@ -599,8 +656,12 @@ local function summonCarToPlayer(player)
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local seat = car:FindFirstChild("DriverSeat")
 	local chassis = car:FindFirstChild("Chassi")
-	if not hum or not seat or not chassis or seat.Occupant then
+	if not hum or not seat or not chassis then
 		return
+	end
+	if seat.Occupant and seat.Occupant ~= hum then
+		seat.Occupant.Jump = true
+		task.wait(0.05)
 	end
 
 	local safeCF = findSafeSummonCF(player, car)
@@ -611,18 +672,45 @@ local function summonCarToPlayer(player)
 	chassis.AssemblyAngularVelocity = Vector3.zero
 	car:PivotTo(safeCF)
 	car:SetAttribute("LastSwapAt", os.clock())
+	carEvent:FireClient(player, { kind = "Summoned" })
 
-	task.defer(function()
-		if hum.Parent and not seat.Occupant then
+	task.delay(0.08, function()
+		if hum.Parent and seat.Parent and not seat.Occupant and player:GetAttribute("OsascoJailed") ~= true then
 			seat:Sit(hum)
 		end
 	end)
 end
 
+parkAtJailBind.OnInvoke = function(player)
+	local car = playerCars[player]
+	if not car or not car.Parent then
+		return false
+	end
+	local chassis = car:FindFirstChild("Chassi")
+	local seat = car:FindFirstChild("DriverSeat")
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if seat and seat.Occupant then
+		seat.Occupant.Jump = true
+		if hum then
+			hum.Sit = false
+		end
+	end
+	if chassis then
+		local p = OsascoConfig.JAIL.carPos
+		chassis.AssemblyLinearVelocity = Vector3.zero
+		chassis.AssemblyAngularVelocity = Vector3.zero
+		car:PivotTo(CFrame.lookAt(p, p + Vector3.new(1, 0, 0)))
+		car:SetAttribute("LastSwapAt", os.clock())
+	end
+	return true
+end
+
 local ACTION_COOLDOWNS = {
 	Honk = 0.8,
-	Reset = 2.0,
-	Summon = 2.5,
+	Reset = 1.8,
+	Summon = 1.6,
+	DriftTurbo = 2.5,
+	HighSpeed = 5.0,
 }
 
 local function checkCooldown(player, action)
@@ -664,10 +752,44 @@ carEvent.OnServerEvent:Connect(function(player, action)
 		return
 	end
 
+	local chassis = car:FindFirstChild("Chassi")
 	if action == "Honk" then
-		triggerHonkEffect(car)
+		triggerHonkEffect(player, car)
 	elseif action == "Reset" then
 		resetCar(car)
+	elseif action == "DriftTurbo" and chassis and chassis.AssemblyLinearVelocity.Magnitude >= 32 then
+		fireGameHook(player, "DriftTurbo", chassis.Position)
+	elseif action == "HighSpeed" and chassis and chassis.AssemblyLinearVelocity.Magnitude >= 84 then
+		fireGameHook(player, "HighSpeed", chassis.AssemblyLinearVelocity.Magnitude)
+	end
+end)
+
+-- Guarda anti-queda global no servidor (recupera carro se cair abaixo de Y = -3 ou sair dos limites)
+task.spawn(function()
+	local limits = OsascoConfig.MAP_LIMITS
+	local hZ = OsascoConfig.ROAD_GRID.horizontalZ
+	while carsFolder.Parent do
+		task.wait(0.6)
+		for _, car in pairs(playerCars) do
+			if car and car.Parent then
+				local ch = car:FindFirstChild("Chassi")
+				if ch then
+					local p = ch.Position
+					if p.Y < -3 or p.X < limits.minX - 6 or p.X > limits.maxX + 6 or p.Z < limits.minZ - 6 or p.Z > limits.maxZ + 6 then
+						local clampedX = math.clamp(p.X, limits.minX + 24, limits.maxX - 24)
+						local bestZ = hZ[1]
+						local bestD = math.abs(p.Z - bestZ)
+						for i = 2, #hZ do
+							local d = math.abs(p.Z - hZ[i])
+							if d < bestD then bestD = d; bestZ = hZ[i] end
+						end
+						ch.AssemblyLinearVelocity = Vector3.zero
+						ch.AssemblyAngularVelocity = Vector3.zero
+						car:PivotTo(CFrame.new(clampedX, 4.8, math.clamp(bestZ, limits.minZ + 24, limits.maxZ - 24)))
+					end
+				end
+			end
+		end
 	end
 end)
 
