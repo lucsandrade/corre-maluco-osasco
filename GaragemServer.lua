@@ -63,6 +63,8 @@ local function newDefaultRecords()
 		bestEscapeStars = 0,
 		totalVipRides = 0,
 		totalRushWins = 0,
+		totalRings = 0,
+		totalDrifts = 0,
 	}
 end
 
