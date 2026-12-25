@@ -50,15 +50,41 @@ local function makePart(parent, name, size, cf, color, material, canCollide)
 	return p
 end
 
--- Viatura com Corpo SÓLIDO (NÃO atravessa o carro do jogador!)
+-- Viatura 3D com Corpo SÓLIDO invisível (NÃO atravessa o carro do jogador!)
+local vehAssets = ServerStorage:FindFirstChild("OsascoAssets") and ServerStorage.OsascoAssets:FindFirstChild("Vehicles")
+local policeTpl = vehAssets and vehAssets:FindFirstChild("police")
+
 local function createPatrolCar(player, startPos)
 	local model = Instance.new("Model")
 	model.Name = "Patrulha_" .. tostring(player.UserId)
 	model.Parent = chaseFolder
 
 	local rootCF = CFrame.new(startPos)
-	local body = makePart(model, "Corpo", Vector3.new(7.2, 2.2, 14.0), rootCF, Color3.fromRGB(24, 28, 36), Enum.Material.SmoothPlastic, true)
+	local body = makePart(model, "Corpo", Vector3.new(6.8, 2.6, 14.4), rootCF, Color3.fromRGB(24, 28, 36), Enum.Material.SmoothPlastic, true)
 	model.PrimaryPart = body
+
+	if policeTpl and policeTpl:IsA("Model") and policeTpl.PrimaryPart then
+		body.Transparency = 1
+		local shell = policeTpl:Clone()
+		shell.Name = "Viatura3D"
+		local halfH = shell:GetAttribute("HalfHeight") or 2.05
+		for _, d in ipairs(shell:GetDescendants()) do
+			if d:IsA("WeldConstraint") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+		shell.Parent = model
+		shell:PivotTo(rootCF * CFrame.new(0, -1.3 + halfH, 0))
+		local roofY = -1.3 + halfH * 2 + 0.35
+		local giroAzul = makePart(model, "GiroAzul", Vector3.new(1.8, 0.55, 0.9), rootCF * CFrame.new(-0.95, roofY, 0.2), Color3.fromRGB(40, 130, 255), Enum.Material.Neon, false)
+		local giroVerm = makePart(model, "GiroVermelho", Vector3.new(1.8, 0.55, 0.9), rootCF * CFrame.new(0.95, roofY, 0.2), Color3.fromRGB(255, 45, 45), Enum.Material.Neon, false)
+		return model, giroAzul, giroVerm
+	end
 
 	makePart(model, "FaixaBranca", Vector3.new(7.35, 0.9, 6.2), rootCF * CFrame.new(0, 0.1, 0), Color3.fromRGB(242, 245, 250), Enum.Material.SmoothPlastic, false)
 	makePart(model, "Cabine", Vector3.new(6.2, 1.9, 6.0), rootCF * CFrame.new(0, 1.85, 0.4), Color3.fromRGB(242, 245, 250), Enum.Material.SmoothPlastic, false)
