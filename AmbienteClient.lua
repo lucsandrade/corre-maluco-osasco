@@ -124,7 +124,7 @@ addWalker(Vector3.new(-420, 1.5, 311), Vector3.new(-260, 1.5, 311), 8.5)
 local QUALITY_ORDER = { "BAIXO", "MEDIO", "ALTO" }
 local QUALITY_PRESETS = {
 	BAIXO = {
-		label = "⚙️ GRÁFICO: BAIXO",
+		label = "⚙️ BAIXO",
 		shadows = false,
 		bloom = false,
 		sunRays = false,
@@ -135,7 +135,7 @@ local QUALITY_PRESETS = {
 		smokeRate = 10,
 	},
 	MEDIO = {
-		label = "⚙️ GRÁFICO: MÉDIO",
+		label = "⚙️ MÉDIO",
 		shadows = true,
 		bloom = true,
 		sunRays = false,
@@ -146,7 +146,7 @@ local QUALITY_PRESETS = {
 		smokeRate = 22,
 	},
 	ALTO = {
-		label = "⚙️ GRÁFICO: ALTO",
+		label = "⚙️ ALTO",
 		shadows = true,
 		bloom = true,
 		sunRays = true,
