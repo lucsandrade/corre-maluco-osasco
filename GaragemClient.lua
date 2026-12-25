@@ -402,6 +402,9 @@ garagemEvent.OnClientEvent:Connect(function(data)
 		render()
 		if data.toast then
 			toastLabel.Text = data.toast
+			if string.find(data.toast, "Comprou") or string.find(data.toast, "atualizado") then
+				OsascoConfig.PlaySFX("DinheiroCash", 0.45, 1.05)
+			end
 		end
 	end
 end)
