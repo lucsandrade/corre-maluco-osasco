@@ -40,6 +40,8 @@ local rowDefs = {
 }
 
 local specialBlocks = {
+	["1,2"] = "QuartelQuitauna",
+	["3,2"] = "CatedralOsasco",
 	["3,3"] = "Parque",
 	["4,2"] = "Prefeitura",
 	["6,2"] = "Calcadao",
@@ -512,6 +514,76 @@ for _, col in ipairs(colDefs) do
 				end
 			end
 
+		elseif special == "QuartelQuitauna" then
+			-- Quartel de Quitaúna (2º BIL) — Pátio de Formatura, Heliponto, Portal e Pavilhão Histórico
+			local cx, cz = -900, 155
+			makePart("PatioQuartel", Vector3.new(206, 1.0, 136), Vector3.new(cx, 0.5, cz), Color3.fromRGB(184, 184, 178), Enum.Material.Concrete, true)
+			-- Heliponto nos fundos do pátio
+			local heliPad = makePart("HelipontoQuartel", Vector3.new(0.25, 28, 28), Vector3.new(cx + 68, 1.08, cz - 14), Color3.fromRGB(54, 58, 66), Enum.Material.Asphalt, false, CFrame.Angles(0, 0, math.rad(90)))
+			heliPad.Shape = Enum.PartType.Cylinder
+			makePart("HelipontoH1", Vector3.new(1.8, 0.28, 12), Vector3.new(cx + 63, 1.12, cz - 14), Color3.fromRGB(250, 220, 65), Enum.Material.SmoothPlastic, false)
+			makePart("HelipontoH2", Vector3.new(1.8, 0.28, 12), Vector3.new(cx + 73, 1.12, cz - 14), Color3.fromRGB(250, 220, 65), Enum.Material.SmoothPlastic, false)
+			makePart("HelipontoH3", Vector3.new(10, 0.28, 1.8), Vector3.new(cx + 68, 1.12, cz - 14), Color3.fromRGB(250, 220, 65), Enum.Material.SmoothPlastic, false)
+			-- Muro perimetral verde-oliva e creme com entrada aberta na Av. dos Autonomistas
+			makePart("MuroQuartelE", Vector3.new(2.2, 6.5, 134), Vector3.new(cx - 102, 4.25, cz), Color3.fromRGB(82, 98, 64), Enum.Material.Concrete, true)
+			makePart("MuroQuartelD", Vector3.new(2.2, 6.5, 134), Vector3.new(cx + 102, 4.25, cz), Color3.fromRGB(82, 98, 64), Enum.Material.Concrete, true)
+			makePart("MuroQuartelFE", Vector3.new(72, 6.5, 2.2), Vector3.new(cx - 66, 4.25, 88), Color3.fromRGB(228, 224, 206), Enum.Material.Concrete, true)
+			makePart("MuroQuartelFD", Vector3.new(72, 6.5, 2.2), Vector3.new(cx + 66, 4.25, 88), Color3.fromRGB(228, 224, 206), Enum.Material.Concrete, true)
+			-- Portal de Entrada em arco aberto
+			makePart("PortalQuartelP1", Vector3.new(5.5, 18, 5.5), Vector3.new(cx - 28, 10, 88), Color3.fromRGB(234, 230, 212), Enum.Material.Plaster, true)
+			makePart("PortalQuartelP2", Vector3.new(5.5, 18, 5.5), Vector3.new(cx + 28, 10, 88), Color3.fromRGB(234, 230, 212), Enum.Material.Plaster, true)
+			local portalTop = makePart("PortalQuartel", Vector3.new(64, 5.8, 6.2), Vector3.new(cx, 19.5, 88), Color3.fromRGB(64, 86, 52), Enum.Material.Concrete, false)
+			addSignText(portalTop, Enum.NormalId.Front, "QUARTEL DE QUITAÚNA • 2º BIL")
+			addSignText(portalTop, Enum.NormalId.Back, "QUARTEL DE QUITAÚNA • 2º BIL")
+			makePart("GuaritaQuartel", Vector3.new(7, 8, 7), Vector3.new(cx - 38, 5, 96), Color3.fromRGB(78, 96, 62), Enum.Material.Concrete, true)
+			-- 3 mastros com Bandeira do Brasil estilizada
+			for i, mx in ipairs({ -16, 0, 16 }) do
+				makePart("MastroQuartel", Vector3.new(0.6, 22, 0.6), Vector3.new(cx + mx, 12, 130), Color3.fromRGB(220, 224, 230), Enum.Material.Metal, false)
+				if i == 2 then
+					makePart("BandeiraBR_Verde", Vector3.new(9.5, 5.6, 0.2), Vector3.new(cx + mx + 5, 20.2, 130), Color3.fromRGB(36, 148, 68), Enum.Material.SmoothPlastic, false)
+					makePart("BandeiraBR_Amarelo", Vector3.new(5.2, 3.2, 0.25), Vector3.new(cx + mx + 5, 20.2, 130), Color3.fromRGB(250, 212, 42), Enum.Material.SmoothPlastic, false, CFrame.Angles(0, 0, math.rad(15)))
+					makePart("BandeiraBR_Azul", Vector3.new(2.4, 2.4, 0.3), Vector3.new(cx + mx + 5, 20.2, 130), Color3.fromRGB(32, 72, 168), Enum.Material.SmoothPlastic, false)
+				end
+			end
+			-- Pavilhão histórico do Comando recuado
+			makePart("PavilhaoQuartel", Vector3.new(136, 20, 44), Vector3.new(cx, 11, 188), Color3.fromRGB(238, 232, 212), Enum.Material.Plaster, true)
+			makePart("FrisoQuartel", Vector3.new(137, 2.6, 45), Vector3.new(cx, 20.2, 188), Color3.fromRGB(68, 92, 54), Enum.Material.Concrete, false)
+			makeGableRoof("TelhadoQuartel", cx, 188, 21, 140, 48, 7.5, Color3.fromRGB(158, 72, 44), Enum.Material.Slate)
+			for i = -3, 3 do
+				makePart("ColunaQuartel", Vector3.new(1.8, 17, 1.8), Vector3.new(cx + i * 18, 9.5, 164), Color3.fromRGB(242, 242, 242), Enum.Material.Plaster, false)
+			end
+			buildingCount += 1
+
+		elseif special == "CatedralOsasco" then
+			-- Catedral de Santo Antônio — Praça, Nave, Colunata, Vitral e Torre Campanário de 66 studs!
+			local cx, cz = -340, 155
+			makePart("PracaCatedral", Vector3.new(208, 1.1, 136), Vector3.new(cx, 0.55, cz), Color3.fromRGB(194, 188, 178), Enum.Material.Cobblestone, true)
+			for _, sx in ipairs({ -78, 78 }) do
+				makePart("CanteiroCatedral", Vector3.new(36, 0.45, 96), Vector3.new(cx + sx, 1.25, cz + 6), Color3.fromRGB(82, 154, 76), Enum.Material.LeafyGrass, false)
+				placeTree(cx + sx, cz - 24, 1.0, false)
+				placeTree(cx + sx, cz + 26, 0.95, true)
+			end
+			-- Nave principal com telhado escuro inclinado e escadaria
+			makePart("EscadariaCatedral", Vector3.new(48, 2.0, 12), Vector3.new(cx, 2.0, cz - 42), Color3.fromRGB(214, 212, 206), Enum.Material.Concrete, true)
+			makePart("NaveCatedral", Vector3.new(68, 28, 76), Vector3.new(cx, 15, cz + 2), Color3.fromRGB(242, 236, 222), Enum.Material.Plaster, true)
+			makeGableRoof("TelhadoCatedral", cx, cz + 2, 29, 72, 80, 11.5, Color3.fromRGB(78, 84, 96), Enum.Material.Slate)
+			-- 4 colunas clássicas + rosácea/vitral iluminado na fachada voltada p/ Autonomistas
+			for _, px in ipairs({ -22, -8, 8, 22 }) do
+				makePart("ColunaCatedral", Vector3.new(2.8, 26, 2.8), Vector3.new(cx + px, 14, cz - 37.5), Color3.fromRGB(246, 242, 232), Enum.Material.Plaster, false)
+			end
+			local vitral = makePart("VitralCatedral", Vector3.new(1.0, 12, 12), Vector3.new(cx, 21.5, cz - 36.2), Color3.fromRGB(255, 208, 92), Enum.Material.Neon, false, CFrame.Angles(0, math.rad(90), 0))
+			vitral.Shape = Enum.PartType.Cylinder
+			local catSign = makePart("LetreiroCatedral", Vector3.new(54, 4.0, 0.9), Vector3.new(cx, 11.8, cz - 38.2), Color3.fromRGB(48, 62, 92), Enum.Material.SmoothPlastic, false)
+			addSignText(catSign, Enum.NormalId.Front, "CATEDRAL DE SANTO ANTÔNIO")
+			-- Torre Campanário icônica de 66 studs + Cruz Dourada no skyline!
+			local tx, tz = cx + 42, cz - 24
+			makePart("TorreCatedral", Vector3.new(16, 66, 16), Vector3.new(tx, 34, tz), Color3.fromRGB(242, 236, 222), Enum.Material.Plaster, true)
+			makePart("SineiraCatedral", Vector3.new(11, 10, 17), Vector3.new(tx, 58, tz), Color3.fromRGB(255, 218, 128), Enum.Material.Neon, false)
+			makePart("CúpulaCatedral", Vector3.new(17.5, 4.5, 17.5), Vector3.new(tx, 68, tz), Color3.fromRGB(78, 84, 96), Enum.Material.Metal, false)
+			makePart("CruzVertical", Vector3.new(1.8, 11, 1.8), Vector3.new(tx, 75.5, tz), Color3.fromRGB(255, 210, 58), Enum.Material.Neon, false)
+			makePart("CruzHorizontal", Vector3.new(7.5, 1.8, 1.8), Vector3.new(tx, 77.5, tz), Color3.fromRGB(255, 210, 58), Enum.Material.Neon, false)
+			buildingCount += 1
+
 		elseif special == "Prefeitura" then
 			local cx, cz = -60, 165
 			makePart("PracaPrefeitura", Vector3.new(200, 1.2, 130), Vector3.new(-60, 0.7, 155.5), Color3.fromRGB(206, 202, 192), Enum.Material.Pavement, true)
@@ -524,16 +596,25 @@ for _, col in ipairs(colDefs) do
 			buildingCount += 1
 
 		elseif special == "Shopping" then
-			local cx, cz = 770, 162
-			makePart("CorpoShopping", Vector3.new(195, 34, 96), Vector3.new(cx, 18, cz), Color3.fromRGB(236, 238, 242), Enum.Material.Concrete, true)
-			makePart("PlatibandaShopping", Vector3.new(199, 3, 100), Vector3.new(cx, 36.5, cz), Color3.fromRGB(40, 92, 182), Enum.Material.Metal, false)
-			makePart("FachadaVidroShopping", Vector3.new(150, 20, 1), Vector3.new(cx, 14, cz - 48.3), Color3.fromRGB(100, 182, 232), Enum.Material.Glass, false)
-			makePart("MarquiseShopping", Vector3.new(96, 1.8, 10), Vector3.new(cx, 11, cz - 53), Color3.fromRGB(238, 155, 35), Enum.Material.Metal, false)
-			local sSign = makePart("LetreiroShopping", Vector3.new(88, 6.5, 1), Vector3.new(cx, 29.5, cz - 48.8), Color3.fromRGB(38, 92, 195), Enum.Material.SmoothPlastic, false)
-			addSignText(sSign, Enum.NormalId.Front, "SHOPPING DE OSASCO")
+			-- Shopping União de Osasco (recuado p/ manter ZonaDrift em Z=98 100% aberta!)
+			local cx = 770
+			makePart("CorpoShopping", Vector3.new(192, 34, 88), Vector3.new(cx, 18, 176), Color3.fromRGB(236, 238, 242), Enum.Material.Concrete, true)
+			makePart("PlatibandaShopping", Vector3.new(196, 3.2, 92), Vector3.new(cx, 36.6, 176), Color3.fromRGB(36, 88, 178), Enum.Material.Metal, false)
+			-- Átrio central envidraçado avançado + cúpula/claraboia arqueada
+			makePart("AtrioShopping", Vector3.new(68, 38, 24), Vector3.new(cx, 20, 132), Color3.fromRGB(92, 176, 232), Enum.Material.Glass, true)
+			local dome = makePart("CupulaShopping", Vector3.new(66, 16, 16), Vector3.new(cx, 40, 132), Color3.fromRGB(132, 208, 245), Enum.Material.Glass, false, CFrame.Angles(0, 0, math.rad(0)))
+			dome.Shape = Enum.PartType.Cylinder
+			makePart("MarquiseShopping", Vector3.new(98, 2.0, 10), Vector3.new(cx, 11, 120), Color3.fromRGB(238, 148, 32), Enum.Material.Metal, false)
+			local sSign = makePart("LetreiroShopping", Vector3.new(96, 6.5, 1.0), Vector3.new(cx, 31.5, 119.5), Color3.fromRGB(36, 88, 188), Enum.Material.SmoothPlastic, false)
+			addSignText(sSign, Enum.NormalId.Front, "SHOPPING UNIÃO • OSASCO")
+			addSignText(sSign, Enum.NormalId.Back, "SHOPPING UNIÃO • OSASCO")
+			-- Torre Totem icônica de 50 studs no canto Oeste (visível da Ponte Metálica!)
+			local tot = makePart("TotemShoppingUniao", Vector3.new(12, 50, 4.2), Vector3.new(678, 26, 116), Color3.fromRGB(36, 88, 188), Enum.Material.Metal, true)
+			addSignText(tot, Enum.NormalId.Front, "SHOPPING\nUNIÃO\nOSASCO", Color3.fromRGB(255, 222, 65))
+			addSignText(tot, Enum.NormalId.Back, "SHOPPING\nUNIÃO\nOSASCO", Color3.fromRGB(255, 222, 65))
 			buildingCount += 1
 		end
 	end
 end
 
-print("Corre Maluco V6 (Fase 1): arquitetura brasileira variada pronta (" .. tostring(buildingCount) .. " construcoes)")
+print("Corre Maluco V6 (Fase 2): arquitetura brasileira + Catedral, Shopping Uniao e Quartel de Quitauna prontos (" .. tostring(buildingCount) .. " construcoes)")
