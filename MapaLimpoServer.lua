@@ -16,8 +16,8 @@ local oakTpl = assetsFolder and assetsFolder:FindFirstChild("TreeOakTemplate")
 local palmTpl = assetsFolder and assetsFolder:FindFirstChild("TreePalmTemplate")
 local asphaltTexId = OsascoConfig and OsascoConfig.TEXTURES and OsascoConfig.TEXTURES.asphalt or nil
 
-Lighting.ClockTime = 16.5
-Lighting.Brightness = 2.5
+Lighting.ClockTime = 16.2
+Lighting.Brightness = 2.4
 Lighting.GlobalShadows = true
 Lighting.OutdoorAmbient = Color3.fromRGB(118, 122, 134)
 
@@ -25,29 +25,34 @@ local oldAtmo = Lighting:FindFirstChild("OsascoAtmosfera")
 if oldAtmo then oldAtmo:Destroy() end
 local atmo = Instance.new("Atmosphere")
 atmo.Name = "OsascoAtmosfera"
-atmo.Density = 0.22
+atmo.Density = 0.20
 atmo.Offset = 0.25
-atmo.Color = Color3.fromRGB(235, 212, 182)
+atmo.Color = Color3.fromRGB(235, 214, 186)
 atmo.Decay = Color3.fromRGB(165, 180, 205)
-atmo.Glare = 0.25
-atmo.Haze = 0.9
+atmo.Glare = 0.14
+atmo.Haze = 0.75
 atmo.Parent = Lighting
 for _, fxName in ipairs({ "OsascoBloom", "OsascoSunRays", "OsascoColor" }) do
 	local oldFx = Lighting:FindFirstChild(fxName)
 	if oldFx then oldFx:Destroy() end
 end
 local bloom = Instance.new("BloomEffect")
-bloom.Name = "OsascoBloom"; bloom.Intensity = 0.45; bloom.Size = 22; bloom.Threshold = 1.1; bloom.Parent = Lighting
+bloom.Name = "OsascoBloom"; bloom.Intensity = 0.26; bloom.Size = 18; bloom.Threshold = 1.25; bloom.Parent = Lighting
 local sunRays = Instance.new("SunRaysEffect")
-sunRays.Name = "OsascoSunRays"; sunRays.Intensity = 0.14; sunRays.Spread = 0.65; sunRays.Parent = Lighting
+sunRays.Name = "OsascoSunRays"; sunRays.Intensity = 0.07; sunRays.Spread = 0.55; sunRays.Parent = Lighting
 local cc = Instance.new("ColorCorrectionEffect")
-cc.Name = "OsascoColor"; cc.Brightness = 0.03; cc.Contrast = 0.14; cc.Saturation = 0.18; cc.TintColor = Color3.fromRGB(255, 248, 238); cc.Parent = Lighting
+cc.Name = "OsascoColor"; cc.Brightness = 0.02; cc.Contrast = 0.12; cc.Saturation = 0.16; cc.TintColor = Color3.fromRGB(255, 249, 240); cc.Parent = Lighting
 local terrain = Workspace:FindFirstChildOfClass("Terrain")
 if terrain then
+	terrain:Clear()
+	terrain.WaterColor = Color3.fromRGB(36, 98, 124)
+	terrain.WaterTransparency = 0.35
+	terrain.WaterWaveSize = 0.12
+	terrain.WaterWaveSpeed = 8
 	local oldClouds = terrain:FindFirstChild("OsascoNuvens")
 	if oldClouds then oldClouds:Destroy() end
 	local clouds = Instance.new("Clouds")
-	clouds.Name = "OsascoNuvens"; clouds.Cover = 0.48; clouds.Density = 0.55; clouds.Color = Color3.fromRGB(255, 240, 222); clouds.Parent = terrain
+	clouds.Name = "OsascoNuvens"; clouds.Cover = 0.44; clouds.Density = 0.50; clouds.Color = Color3.fromRGB(255, 242, 224); clouds.Parent = terrain
 end
 
 for _, name in ipairs({ "Baseplate", "MapaLimpo", "MapaExpandido", "Cidade", "VisualMaxKm18", "VisualKm18", "TaxiPrototipo", "SpawnLocation" }) do
@@ -238,10 +243,66 @@ local function isNearNorthBridge(x, margin)
 	return false
 end
 
-makePart("Chao", Vector3.new(2800, 2, 2000), Vector3.new(70, -1.15, -340), Color3.fromRGB(92, 168, 92), Enum.Material.SmoothPlastic, nil, true)
-makePart("RioTiete", Vector3.new(2800, 0.8, 126), Vector3.new(70, -0.35, -527), Color3.fromRGB(52, 132, 185), Enum.Material.Glass, nil, false)
-makePart("MargemRio", Vector3.new(2800, 1.5, 38), Vector3.new(70, 0.45, -445), Color3.fromRGB(88, 168, 96), Enum.Material.Grass, nil, true)
-makePart("MargemRioNorte", Vector3.new(2800, 1.5, 70), Vector3.new(70, 0.45, -625), Color3.fromRGB(88, 168, 96), Enum.Material.Grass, nil, true)
+local function buildOsascoTerrain(terr)
+	if not terr then return end
+	-- 1. Leito e água real do Rio Tietê (Z ∈ [-590, -464], Y ∈ [-14, -0.2])
+	terr:FillBlock(CFrame.new(-585, -15, -527), Vector3.new(1310, 4, 126), Enum.Material.Mud)
+	terr:FillBlock(CFrame.new(725, -15, -527), Vector3.new(1310, 4, 126), Enum.Material.Mud)
+	terr:FillBlock(CFrame.new(-585, -7.1, -527), Vector3.new(1310, 13.8, 126), Enum.Material.Water)
+	terr:FillBlock(CFrame.new(725, -7.1, -527), Vector3.new(1310, 13.8, 126), Enum.Material.Water)
+
+	-- 2. Margens orgânicas baixas ao longo do rio (longe dos 3 viadutos!)
+	local bankRng = Random.new(202608)
+	for x = -1140, 1280, 68 do
+		if not isNearNorthBridge(x, 46) then
+			local matS = bankRng:NextNumber() < 0.7 and Enum.Material.Grass or Enum.Material.Ground
+			terr:FillBall(Vector3.new(x, -1.2, -460 + bankRng:NextNumber(-3, 2)), bankRng:NextNumber(7.5, 10.5), matS)
+			local matN = bankRng:NextNumber() < 0.7 and Enum.Material.Grass or Enum.Material.Ground
+			terr:FillBall(Vector3.new(x, -1.2, -594 + bankRng:NextNumber(-2, 3)), bankRng:NextNumber(7.5, 10.5), matN)
+		end
+	end
+
+	-- 3. Anel de morros e encostas no horizonte (estritamente fora da área jogável!)
+	local hillRng = Random.new(202609)
+	local function addHill(x, z, y, r)
+		terr:FillBall(Vector3.new(x, y, z), r, Enum.Material.Grass)
+		if r >= 88 then
+			terr:FillBall(Vector3.new(x, y + r * 0.28, z), r * 0.42, Enum.Material.Rock)
+		end
+	end
+	-- Norte (Z + r < -1245)
+	for x = -1350, 1480, 160 do
+		local r = hillRng:NextNumber(65, 112)
+		local z = math.min(hillRng:NextNumber(-1520, -1340), -1252 - r)
+		addHill(x + hillRng:NextNumber(-25, 25), z, hillRng:NextNumber(-10, 14), r)
+	end
+	-- Sul (Z - r > 535)
+	for x = -1350, 1480, 165 do
+		local r = hillRng:NextNumber(60, 104)
+		local z = math.max(hillRng:NextNumber(615, 790), 542 + r)
+		addHill(x + hillRng:NextNumber(-25, 25), z, hillRng:NextNumber(-12, 10), r)
+	end
+	-- Oeste (X + r < -1210)
+	for z = -1260, 540, 170 do
+		local r = hillRng:NextNumber(60, 104)
+		local x = math.min(hillRng:NextNumber(-1480, -1300), -1218 - r)
+		addHill(x, z + hillRng:NextNumber(-25, 25), hillRng:NextNumber(-12, 10), r)
+	end
+	-- Leste (X - r > 1350)
+	for z = -1260, 540, 170 do
+		local r = hillRng:NextNumber(60, 104)
+		local x = math.max(hillRng:NextNumber(1440, 1620), 1358 + r)
+		addHill(x, z + hillRng:NextNumber(-25, 25), hillRng:NextNumber(-12, 10), r)
+	end
+end
+
+buildOsascoTerrain(terrain)
+
+-- Chão separado em Sul e Norte para abrir o leito real do Rio Tietê (sem Z-fighting!)
+makePart("Chao", Vector3.new(2800, 2, 1124), Vector3.new(70, -1.15, 98), Color3.fromRGB(84, 152, 78), Enum.Material.LeafyGrass, nil, true)
+makePart("Chao", Vector3.new(2800, 2, 750), Vector3.new(70, -1.15, -965), Color3.fromRGB(84, 152, 78), Enum.Material.LeafyGrass, nil, true)
+makePart("MargemRio", Vector3.new(2800, 1.5, 38), Vector3.new(70, 0.45, -445), Color3.fromRGB(84, 152, 78), Enum.Material.LeafyGrass, nil, true)
+makePart("MargemRioNorte", Vector3.new(2800, 1.5, 70), Vector3.new(70, 0.45, -625), Color3.fromRGB(84, 152, 78), Enum.Material.LeafyGrass, nil, true)
 
 -- Muretas ribeirinhas segmentadas (vão livre de 44 studs nos 3 viadutos Norte: X = -480, 80, 1180)
 local function makeRiversideWall(name, zPos)
@@ -283,7 +344,7 @@ local function makeInvisibleBox(name, size, pos)
 		end
 	end
 end
-makeInvisibleBox("ChaoSeguranca", Vector3.new(3600, 4, 2800), Vector3.new(70, -5, -340))
+makeInvisibleBox("ChaoSeguranca", Vector3.new(3600, 4, 2800), Vector3.new(70, -12, -340))
 local function makeMapBorder(name, curbSize, curbPos, wallSize, wallPos)
 	makePart("MuretaBorda_" .. name, curbSize, curbPos, Color3.fromRGB(182, 186, 194), Enum.Material.Concrete, nil, true)
 	makeInvisibleBox("BarreiraBorda_" .. name, wallSize, wallPos)
@@ -360,7 +421,7 @@ local roadCenterZ = (roadMinZ + roadMaxZ) / 2
 
 for _, r in ipairs(horizontalRoads) do
 	local sideW = r.width + 18
-	makePart("Calcada", Vector3.new(roadLenX, 0.7, sideW), Vector3.new(roadCenterX, 0.35, r.z), Color3.fromRGB(205, 204, 198), Enum.Material.Concrete, nil, true)
+	makePart("Calcada", Vector3.new(roadLenX, 0.7, sideW), Vector3.new(roadCenterX, 0.35, r.z), Color3.fromRGB(196, 194, 188), Enum.Material.Pavement, nil, true)
 	makePart("Rua", Vector3.new(roadLenX, 0.9, r.width), Vector3.new(roadCenterX, 0.45, r.z), Color3.fromRGB(44, 46, 52), Enum.Material.Asphalt, nil, true)
 	for x = roadMinX + 30, roadMaxX - 30, 56 do
 		if r.isCastelo then
@@ -397,14 +458,14 @@ local znRoadLenZ = znRoadMaxZ - znRoadMinZ
 local znRoadCenterZ = (znRoadMinZ + znRoadMaxZ) / 2
 
 for _, x in ipairs(verticalXs) do
-	makePart("Calcada", Vector3.new(52, 0.7, roadLenZ), Vector3.new(x, 0.35, roadCenterZ), Color3.fromRGB(205, 204, 198), Enum.Material.Concrete, nil, true)
+	makePart("Calcada", Vector3.new(52, 0.7, roadLenZ), Vector3.new(x, 0.35, roadCenterZ), Color3.fromRGB(196, 194, 188), Enum.Material.Pavement, nil, true)
 	makePart("Rua", Vector3.new(34, 0.9, roadLenZ), Vector3.new(x, 0.45, roadCenterZ), Color3.fromRGB(44, 46, 52), Enum.Material.Asphalt, nil, true)
 	for z = roadMinZ + 30, roadMaxZ - 30, 56 do
 		makePart("Faixa", Vector3.new(1.5, 0.22, 20), Vector3.new(x, 0.98, z), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false)
 	end
 
 	-- Extensão vertical na Zona Norte (Castello Branco <-> Marginal Norte)
-	makePart("Calcada", Vector3.new(52, 0.7, znRoadLenZ), Vector3.new(x, 0.35, znRoadCenterZ), Color3.fromRGB(205, 204, 198), Enum.Material.Concrete, nil, true)
+	makePart("Calcada", Vector3.new(52, 0.7, znRoadLenZ), Vector3.new(x, 0.35, znRoadCenterZ), Color3.fromRGB(196, 194, 188), Enum.Material.Pavement, nil, true)
 	makePart("Rua", Vector3.new(34, 0.9, znRoadLenZ), Vector3.new(x, 0.45, znRoadCenterZ), Color3.fromRGB(44, 46, 52), Enum.Material.Asphalt, nil, true)
 	for z = znRoadMinZ + 30, znRoadMaxZ - 30, 56 do
 		makePart("Faixa", Vector3.new(1.5, 0.22, 20), Vector3.new(x, 0.98, z), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false)
@@ -445,6 +506,28 @@ makeBusStop(-60, 73, 1)
 makeBusStop(210, 7, -1)
 makeBusStop(770, 73, 1)
 makeBusStop(340, -264, -1)
+makeBusStop(-340, -934, 1)
+makeBusStop(210, -986, -1)
+makeBusStop(770, -934, 1)
+
+-- Arborização urbana de calçada nas avenidas secundárias (evita cruzamentos e marcos)
+local function isNearVerticalRoad(x, margin)
+	for _, vx in ipairs(verticalXs) do
+		if math.abs(x - vx) < margin then return true end
+	end
+	return false
+end
+for x = -980, 1140, 120 do
+	if not isNearVerticalRoad(x, 42) then
+		makeTree(x, -214, 0.92, false)
+		if not (x >= -455 and x <= -225) then
+			makeTree(x, 286, 0.92, false)
+		end
+		if not (x >= -455 and x <= -225) and not (x >= 660 and x <= 880) then
+			makeTree(x, -930, 0.95, false)
+		end
+	end
+end
 
 local colDefs = {
 	{ x1 = -1012, x2 = -788 },
@@ -473,7 +556,8 @@ for _, c in ipairs(colDefs) do
 		local sz = r.z2 - r.z1
 		-- Evita Z-fighting com o piso dedicado CalcadaoBase (quarteirão 6,2)
 		if not (math.abs(cx - 480) < 10 and math.abs(cz - 155.5) < 10) then
-			makePart("BaseQuarteirao", Vector3.new(sx, 1.0, sz), Vector3.new(cx, 0.5, cz), Color3.fromRGB(190, 196, 182), Enum.Material.Concrete, nil, true)
+			local bMat = (cx >= -172 and cx <= 892 and cz >= -212 and cz <= 232) and Enum.Material.Pavement or Enum.Material.Concrete
+			makePart("BaseQuarteirao", Vector3.new(sx, 1.0, sz), Vector3.new(cx, 0.5, cz), Color3.fromRGB(178, 182, 176), bMat, nil, true)
 		end
 	end
 	for _, r in ipairs(znRowDefs) do
@@ -481,7 +565,7 @@ for _, c in ipairs(colDefs) do
 		local sz = r.z2 - r.z1
 		-- Pula o bloco do Parque do Bonfim para evitar Z-fighting com o gramado
 		if not (math.abs(cx - (-340)) < 10 and math.abs(cz - (-834.5)) < 10) then
-			makePart("BaseQuarteirao", Vector3.new(sx, 1.0, sz), Vector3.new(cx, 0.5, cz), Color3.fromRGB(190, 196, 182), Enum.Material.Concrete, nil, true)
+			makePart("BaseQuarteirao", Vector3.new(sx, 1.0, sz), Vector3.new(cx, 0.5, cz), Color3.fromRGB(178, 182, 176), Enum.Material.Concrete, nil, true)
 		end
 	end
 end
@@ -912,7 +996,7 @@ end
 gantrySign(-620, -700, 36, 20, "CASTELLO BRANCO • VIA EXPRESSA", Color3.fromRGB(28, 125, 68), 90)
 gantrySign(820, -700, 36, 20, "CASTELLO BRANCO • VIA EXPRESSA", Color3.fromRGB(28, 125, 68), 90)
 sideSign(-480, -748, "ZONA NORTE • BONFIM", 0, Color3.fromRGB(28, 125, 68), 52)
-sideSign(80, -922, "ROCHDALE • ARENA", 0, Color3.fromRGB(45, 115, 220), 50)
+gantrySign(80, -922, 21, 18, "ROCHDALE • ARENA", Color3.fromRGB(45, 115, 220))
 sideSign(770, -748, "ROCHA • ATACADÃO", 0, Color3.fromRGB(225, 115, 38), 50)
 
 -- Parque do Bonfim (col 3, ZN row 1: X = -340, Z = -834.5)
@@ -969,4 +1053,4 @@ spawn.CanCollide = true
 spawn.Neutral = true
 spawn.Parent = folder
 
-print("Corre Maluco V5: mapa expandido (Castello Branco + Zona Norte) pronto")
+print("Corre Maluco V6 (Fase 1): mapa realista com Terrain, Rio Tiete natural e mobiliario urbano pronto")
