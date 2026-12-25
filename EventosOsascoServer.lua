@@ -162,7 +162,7 @@ gameHook.Event:Connect(function(player, eventType, data)
 		incrementChallenge(player, "drift5", 1)
 		-- Verifica se o drift foi dentro de uma das 3 Zonas de Drift Bonus
 		if typeof(data) == "Vector3" then
-			for _, dz in ipairs({ Vector3.new(-60, 1.3, 108), Vector3.new(770, 1.3, 98), Vector3.new(770, 1.3, -780) }) do
+			for _, dz in ipairs({ Vector3.new(225, 1.35, 160), Vector3.new(1015, 1.35, 360), Vector3.new(1040, 1.35, -455) }) do
 				if (Vector3.new(data.X, 0, data.Z) - Vector3.new(dz.X, 0, dz.Z)).Magnitude <= 42 then
 					local prize = 15 * rushMultiplier
 					addMoney(player, prize)
@@ -180,16 +180,16 @@ gameHook.Event:Connect(function(player, eventType, data)
 	end
 end)
 
--- 1. 22 Dogões Dourados espalhados por Osasco + Castello Branco + Zona Norte
+-- 1. 22 Dogões Dourados espalhados pela Osasco real (V7)
 local DOGAO_SPOTS = {
-	Vector3.new(-880, 4.0, 40), Vector3.new(-620, 4.0, 40), Vector3.new(-340, 4.0, 40),
-	Vector3.new(-60, 4.0, 40), Vector3.new(210, 4.0, 40), Vector3.new(480, 4.0, 40),
-	Vector3.new(770, 4.0, 40), Vector3.new(1050, 4.0, 40), Vector3.new(620, 25.0, 40),
-	Vector3.new(480, 4.2, 155), Vector3.new(340, 4.0, -218), Vector3.new(545, 4.0, -240),
-	Vector3.new(-760, 4.0, -240), Vector3.new(-340, 4.2, 308), Vector3.new(-160, 4.0, 260),
-	Vector3.new(920, 4.0, 260),
-	Vector3.new(-720, 4.0, -682), Vector3.new(180, 4.0, -718), Vector3.new(820, 4.0, -682),
-	Vector3.new(-340, 4.2, -835), Vector3.new(210, 4.0, -960), Vector3.new(-620, 4.0, -1180),
+	Vector3.new(-760, 4.0, -315), Vector3.new(-320, 4.0, -240), Vector3.new(105, 4.0, -195),
+	Vector3.new(480, 4.0, -110), Vector3.new(720, 4.0, 120), Vector3.new(980, 4.0, 380),
+	Vector3.new(120, 4.0, 120), Vector3.new(140, 4.0, 480), Vector3.new(560, 4.2, -70),
+	Vector3.new(560, 4.0, -152), Vector3.new(320, 4.0, -435), Vector3.new(105, 22.0, -535),
+	Vector3.new(580, 22.0, -510), Vector3.new(1050, 22.0, -525), Vector3.new(-1010, 22.0, -690),
+	Vector3.new(105, 4.0, -715), Vector3.new(-360, 4.0, -765), Vector3.new(580, 4.0, -665),
+	Vector3.new(1050, 4.0, -645), Vector3.new(-680, 4.0, -20), Vector3.new(-720, 4.0, 120),
+	Vector3.new(330, 4.0, 150),
 }
 
 local collectibles = {}
@@ -223,32 +223,32 @@ for i, pos in ipairs(DOGAO_SPOTS) do
 	table.insert(collectibles, { part = p, basePos = pos, active = true, respawnAt = 0 })
 end
 
--- 2. 8 Rampas de Salto Maluco (todas alinhadas com suas ruas!)
+-- 2. 8 Rampas de Salto Maluco (alinhadas às novas avenidas reais)
 local RAMP_SPOTS = {
-	{ pos = Vector3.new(-480, 1.0, 155), rotY = 0, name = "Salto do Km 18" },
-	{ pos = Vector3.new(80, 1.0, -110), rotY = 0, name = "Salto do Centro" },
-	{ pos = Vector3.new(920, 1.0, 155), rotY = 0, name = "Salto da Vila Yara" },
-	{ pos = Vector3.new(-200, 1.0, 350), rotY = 0, name = "Salto do Parque" },
-	{ pos = Vector3.new(340, 1.0, 175), rotY = 0, name = "Salto da Estação" },
-	{ pos = Vector3.new(-760, 1.0, -110), rotY = 0, name = "Salto Cmte. Sampaio" },
-	{ pos = Vector3.new(-480, 1.0, -830), rotY = 0, name = "Salto do Bonfim" },
-	{ pos = Vector3.new(80, 1.0, -1070), rotY = 0, name = "Salto do Rochdale" },
+	{ pos = Vector3.new(-540, 1.0, -275), rotY = 82, name = "Salto Quitaúna" },
+	{ pos = Vector3.new(112, 1.0, -40), rotY = 3, name = "Salto do Centro" },
+	{ pos = Vector3.new(570, 1.0, 260), rotY = 2, name = "Salto Bela Vista" },
+	{ pos = Vector3.new(-420, 1.0, 470), rotY = 86, name = "Salto das Flores" },
+	{ pos = Vector3.new(990, 1.0, 250), rotY = -5, name = "Salto Vila Yara" },
+	{ pos = Vector3.new(-1065, 1.0, 180), rotY = -6, name = "Salto Rodoanel" },
+	{ pos = Vector3.new(-130, 1.0, -740), rotY = 84, name = "Salto Castello Oeste" },
+	{ pos = Vector3.new(820, 1.0, -655), rotY = 88, name = "Salto Castello Leste" },
 }
 
--- 2b. 12 Anéis/Portais de Turbo espalhados por Osasco + Castello Branco (+R$ 12 + boost!)
+-- 2b. 12 Anéis/Portais de Turbo espalhados pela Osasco real (+R$ 12 + boost!)
 local TURBO_RINGS = {
-	{ pos = Vector3.new(-600, 6.5, 49.5), rotY = 90, name = "Turbo Km 18" },
-	{ pos = Vector3.new(-150, 6.5, 30.5), rotY = 90, name = "Turbo Bela Vista" },
-	{ pos = Vector3.new(260, 6.5, 49.5), rotY = 90, name = "Turbo Centro" },
-	{ pos = Vector3.new(620, 27.5, 40), rotY = 0, name = "Turbo Ponte Metálica" },
-	{ pos = Vector3.new(860, 6.5, 49.5), rotY = 90, name = "Turbo Vila Yara" },
-	{ pos = Vector3.new(-420, 6.5, -240), rotY = 90, name = "Turbo Rondon" },
-	{ pos = Vector3.new(240, 6.5, 260), rotY = 90, name = "Turbo Santo Antônio" },
-	{ pos = Vector3.new(-340, 6.5, 440), rotY = 90, name = "Turbo Sul" },
-	{ pos = Vector3.new(-640, 6.5, -682), rotY = 90, name = "Turbo Castello Oeste" },
-	{ pos = Vector3.new(-120, 6.5, -718), rotY = 90, name = "Turbo Castello Centro" },
-	{ pos = Vector3.new(480, 6.5, -682), rotY = 90, name = "Turbo Castello Leste" },
-	{ pos = Vector3.new(210, 6.5, -960), rotY = 90, name = "Turbo Rochdale" },
+	{ pos = Vector3.new(-540, 6.5, -278), rotY = 82, name = "Turbo Km 18" },
+	{ pos = Vector3.new(-110, 6.5, -218), rotY = 84, name = "Turbo Autonomistas" },
+	{ pos = Vector3.new(300, 6.5, -152), rotY = 78, name = "Turbo Centro" },
+	{ pos = Vector3.new(840, 6.5, 240), rotY = 45, name = "Turbo Vila Yara" },
+	{ pos = Vector3.new(105, 24.5, -535), rotY = 0, name = "Turbo Viaduto Central" },
+	{ pos = Vector3.new(580, 24.5, -510), rotY = 0, name = "Turbo Viaduto Bonfim" },
+	{ pos = Vector3.new(1050, 24.5, -525), rotY = 0, name = "Turbo Viaduto Altino" },
+	{ pos = Vector3.new(-590, 6.5, -798), rotY = 82, name = "Turbo Castello Oeste" },
+	{ pos = Vector3.new(340, 6.5, -690), rotY = 84, name = "Turbo Sem Parar" },
+	{ pos = Vector3.new(-1090, 6.5, 420), rotY = 5, name = "Turbo Rodoanel" },
+	{ pos = Vector3.new(-280, 6.5, 15), rotY = 83, name = "Turbo Feijó" },
+	{ pos = Vector3.new(420, 6.5, 440), rotY = 75, name = "Turbo Santo Antônio" },
 }
 local ringParts = {}
 local ringCooldowns = {}
@@ -286,11 +286,11 @@ for i, tr in ipairs(TURBO_RINGS) do
 	table.insert(ringParts, { part = portal, pos = tr.pos, name = tr.name })
 end
 
--- 2c. 3 Zonas Visuais de Drift Bonus (Praça da Prefeitura, frente do Shopping e Atacadão Rocha)
+-- 2c. 3 Zonas Visuais de Drift Bonus (Prefeitura, Shopping União e Havan/Castello)
 for i, dz in ipairs({
-	{ pos = Vector3.new(-60, 1.35, 108), name = "ZONA DRIFT: PREFEITURA (+R$ 15)" },
-	{ pos = Vector3.new(770, 1.35, 98), name = "ZONA DRIFT: SHOPPING (+R$ 15)" },
-	{ pos = Vector3.new(770, 1.35, -780), name = "ZONA DRIFT: ROCHA (+R$ 15)" },
+	{ pos = Vector3.new(225, 1.35, 160), name = "ZONA DRIFT: PREFEITURA (+R$ 15)" },
+	{ pos = Vector3.new(1015, 1.35, 360), name = "ZONA DRIFT: SHOPPING UNIÃO (+R$ 15)" },
+	{ pos = Vector3.new(1040, 1.35, -455), name = "ZONA DRIFT: HAVAN (+R$ 15)" },
 }) do
 	local zRing = Instance.new("Part")
 	zRing.Name = "ZonaDrift_" .. tostring(i)
@@ -552,7 +552,15 @@ task.spawn(function()
 			local root = char and char:FindFirstChild("HumanoidRootPart")
 			if root then
 				local p = root.Position
-				if math.abs(p.X - 620) < 22 and p.Y > 18 and p.Z > -20 and p.Z < 100 then
+				local crossedViaduct = false
+				for _, vx in ipairs(OsascoConfig.VIADUCT_XS or { -1010, 105, 580, 1050 }) do
+					local rz = OsascoConfig.GetRiverZ(vx)
+					if math.abs(p.X - vx) < 24 and p.Y > 15 and math.abs(p.Z - rz) < 95 then
+						crossedViaduct = true
+						break
+					end
+				end
+				if crossedViaduct then
 					incrementChallenge(plr, "ponte", 1)
 				end
 
