@@ -370,79 +370,89 @@ task.spawn(function()
 	refresh()
 end)
 
--- Minimapa usando bounds de OsascoConfig (V5 expandido: Sul + Castello Branco + Zona Norte)
+-- Minimapa Radar estilo GTA V (todas as ruas curvas reais + Rio Tietê + CPTM + bairros!)
 local mapFrame = Instance.new("Frame")
 mapFrame.Name = "MinimapaOsasco"
-mapFrame.Size = UDim2.fromOffset(148, 120)
-mapFrame.Position = UDim2.new(0, 12, 1, -132)
-mapFrame.BackgroundColor3 = Color3.fromRGB(22, 28, 38)
-mapFrame.BackgroundTransparency = 0.12
+mapFrame.Size = UDim2.fromOffset(166, 132)
+mapFrame.Position = UDim2.new(0, 12, 1, -144)
+mapFrame.BackgroundColor3 = Color3.fromRGB(22, 26, 32)
+mapFrame.BackgroundTransparency = 0.08
 mapFrame.ClipsDescendants = true
 mapFrame.Parent = gui
 local mapCorner = Instance.new("UICorner")
 mapCorner.CornerRadius = UDim.new(0, 12)
 mapCorner.Parent = mapFrame
 local mapTitle = Instance.new("TextLabel")
-mapTitle.Size = UDim2.new(1, 0, 0, 16)
+mapTitle.Size = UDim2.new(1, 0, 0, 15)
 mapTitle.BackgroundTransparency = 1
 mapTitle.Font = Enum.Font.GothamBlack
 mapTitle.TextColor3 = Color3.fromRGB(255, 225, 85)
 mapTitle.TextScaled = true
-mapTitle.Text = "MAPA DE OSASCO"
-mapTitle.ZIndex = 4
+mapTitle.Text = "OSASCO • RADAR GTA"
+mapTitle.ZIndex = 6
 mapTitle.Parent = mapFrame
 
 local BOUNDS = OsascoConfig.ROAD_GRID.bounds
 local function worldToMap(wx, wz)
-	return math.clamp((wx - BOUNDS.minX) / (BOUNDS.maxX - BOUNDS.minX), 0.03, 0.97),
-		math.clamp((wz - BOUNDS.minZ) / (BOUNDS.maxZ - BOUNDS.minZ), 0.14, 0.96)
+	return math.clamp((wx - BOUNDS.minX) / (BOUNDS.maxX - BOUNDS.minX), 0.02, 0.98),
+		math.clamp(0.12 + ((wz - BOUNDS.minZ) / (BOUNDS.maxZ - BOUNDS.minZ)) * 0.85, 0.12, 0.97)
 end
-local function mapLine(u, v, uw, vh, col, zIdx)
+local function drawMapSegment(ax, az, bx, bz, thickPx, col, zIdx)
+	local u1, v1 = worldToMap(ax, az)
+	local u2, v2 = worldToMap(bx, bz)
+	local x1, y1 = u1 * 166, v1 * 132
+	local x2, y2 = u2 * 166, v2 * 132
+	local dx, dy = x2 - x1, y2 - y1
+	local len = math.sqrt(dx * dx + dy * dy)
 	local f = Instance.new("Frame")
-	f.Size = UDim2.fromScale(uw, vh)
-	f.Position = UDim2.fromScale(u - uw / 2, v - vh / 2)
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Size = UDim2.fromOffset(len + thickPx * 0.4, thickPx)
+	f.Position = UDim2.fromOffset((x1 + x2) * 0.5, (y1 + y2) * 0.5)
+	f.Rotation = math.deg(math.atan2(dy, dx))
 	f.BackgroundColor3 = col
 	f.BorderSizePixel = 0
 	f.ZIndex = zIdx or 1
 	f.Parent = mapFrame
 end
-
-local _, rv = worldToMap(0, -527)
-mapLine(0.5, rv, 1, 0.065, Color3.fromRGB(52, 132, 195), 1)
-local _, tv = worldToMap(0, -380)
-mapLine(0.5, tv, 1, 0.018, Color3.fromRGB(130, 135, 145), 1)
-for _, hz in ipairs({ -1180, -960, -240, 260, 440 }) do
-	local _, hv = worldToMap(0, hz)
-	mapLine(0.5, hv, 0.94, 0.018, Color3.fromRGB(75, 82, 95), 1)
-end
-local _, cv = worldToMap(0, -700)
-mapLine(0.5, cv, 0.96, 0.042, Color3.fromRGB(68, 155, 98), 2)
-local _, av = worldToMap(0, 40)
-mapLine(0.5, av, 0.96, 0.040, Color3.fromRGB(105, 112, 128), 2)
-local _, vNorth = worldToMap(0, -1180)
-local _, vSouth = worldToMap(0, 440)
-local vMid = (vNorth + vSouth) / 2
-local vSpan = math.abs(vSouth - vNorth)
-for _, vx in ipairs(OsascoConfig.ROAD_GRID.verticalX) do
-	local vu = worldToMap(vx, 0)
-	mapLine(vu, vMid, 0.016, vSpan, Color3.fromRGB(75, 82, 95), 1)
-end
-local pu, pv = worldToMap(620, 40)
-mapLine(pu, pv, 0.030, 0.11, Color3.fromRGB(245, 190, 35), 2)
-for _, bx in ipairs({ -480, 80, 1180 }) do
-	local bu, bv = worldToMap(bx, -470)
-	mapLine(bu, bv, 0.028, 0.13, Color3.fromRGB(245, 190, 35), 3)
+local function drawPolyline(pts, thickPx, col, zIdx)
+	for i = 1, #pts - 1 do
+		drawMapSegment(pts[i][1], pts[i][2], pts[i + 1][1], pts[i + 1][2], thickPx, col, zIdx)
+	end
 end
 
-local playerDot = Instance.new("Frame")
-playerDot.Size = UDim2.fromOffset(10, 10)
+drawPolyline(OsascoConfig.RIO_TIETE, 7, Color3.fromRGB(44, 124, 182), 1)
+drawPolyline(OsascoConfig.CPTM_LINE, 2, Color3.fromRGB(165, 92, 92), 2)
+for _, road in ipairs(OsascoConfig.ROADS) do
+	local th = road.kind == "highway" and 4.5 or (road.kind == "avenue" and 3.0 or 2.0)
+	drawPolyline(road.points, th, road.color, road.kind == "highway" and 3 or 2)
+end
+for _, d in ipairs(OsascoConfig.DISTRICT_LABELS or {}) do
+	local du, dv = worldToMap(d.x, d.z)
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromOffset(48, 10)
+	lbl.AnchorPoint = Vector2.new(0.5, 0.5)
+	lbl.Position = UDim2.fromScale(du, dv)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextColor3 = Color3.fromRGB(220, 226, 236)
+	lbl.TextTransparency = 0.25
+	lbl.TextStrokeTransparency = 0.5
+	lbl.TextScaled = true
+	lbl.Text = d.text
+	lbl.ZIndex = 4
+	lbl.Parent = mapFrame
+end
+
+local playerDot = Instance.new("TextLabel")
+playerDot.Size = UDim2.fromOffset(14, 14)
 playerDot.AnchorPoint = Vector2.new(0.5, 0.5)
-playerDot.BackgroundColor3 = Color3.fromRGB(75, 195, 255)
-playerDot.ZIndex = 5
+playerDot.BackgroundTransparency = 1
+playerDot.Text = "▲"
+playerDot.TextColor3 = Color3.fromRGB(95, 225, 255)
+playerDot.Font = Enum.Font.GothamBlack
+playerDot.TextScaled = true
+playerDot.ZIndex = 7
 playerDot.Parent = mapFrame
-local pdc = Instance.new("UICorner")
-pdc.CornerRadius = UDim.new(1, 0)
-pdc.Parent = playerDot
 
 local targetDot = Instance.new("Frame")
 targetDot.Size = UDim2.fromOffset(12, 12)
@@ -598,6 +608,9 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local puNow, pvNow = worldToMap(refPos.X, refPos.Z)
 	playerDot.Position = UDim2.fromScale(puNow, pvNow)
+	if refForward.Magnitude > 0.01 then
+		playerDot.Rotation = math.deg(math.atan2(refForward.X, -refForward.Z))
+	end
 	local tuNow, tvNow = worldToMap(targetPos.X, targetPos.Z)
 	targetDot.Position = UDim2.fromScale(tuNow, tvNow)
 	targetDot.BackgroundColor3 = currentAccent
@@ -605,52 +618,11 @@ RunService.RenderStepped:Connect(function(dt)
 	local pulse = 10 + math.sin(os.clock() * 6) * 2.5
 	targetDot.Size = UDim2.fromOffset(pulse, pulse)
 
-	-- GPS com aviso antecipado de curva na grade de Osasco ("DIREITA EM 45m" / "ESQUERDA EM 30m")
-	local aimTarget = targetPos
-	local earlyTurnText = nil
-	if refForward.Magnitude > 0.01 and flatDist > 35 then
-		local fwd = refForward.Unit
-		local onHorizontal = math.abs(fwd.X) >= math.abs(fwd.Z)
-		local hList = OsascoConfig.ROAD_GRID.horizontalZ
-		local vList = OsascoConfig.ROAD_GRID.verticalX
-		if onHorizontal and math.abs(targetPos.Z - refPos.Z) > 70 then
-			-- Encontra o próximo cruzamento vertical à frente que aproxima do destino
-			local bestX, bestDist = nil, math.huge
-			for _, vx in ipairs(vList) do
-				local along = (vx - refPos.X) * (fwd.X >= 0 and 1 or -1)
-				if along >= 24 and along <= 340 and math.abs(targetPos.X - vx) < math.abs(targetPos.X - refPos.X) + 90 then
-					if along < bestDist then bestDist = along; bestX = vx end
-				end
-			end
-			if bestX then
-				local turnDir = Vector3.new(0, 0, targetPos.Z > refPos.Z and 1 or -1)
-				local crossY = fwd.X * turnDir.Z - fwd.Z * turnDir.X
-				local turnWord = crossY > 0 and "➡\nDIREITA" or "⬅\nESQUERDA"
-				earlyTurnText = string.format("%s\nEM %dm", turnWord, math.max(5, math.floor(bestDist / 3.5)))
-				if bestDist <= 190 then aimTarget = Vector3.new(bestX, refPos.Y, refPos.Z) end
-			end
-		elseif (not onHorizontal) and math.abs(targetPos.X - refPos.X) > 70 then
-			local bestZ, bestDist = nil, math.huge
-			for _, hz in ipairs(hList) do
-				local along = (hz - refPos.Z) * (fwd.Z >= 0 and 1 or -1)
-				if along >= 24 and along <= 340 and math.abs(targetPos.Z - hz) < math.abs(targetPos.Z - refPos.Z) + 90 then
-					if along < bestDist then bestDist = along; bestZ = hz end
-				end
-			end
-			if bestZ then
-				local turnDir = Vector3.new(targetPos.X > refPos.X and 1 or -1, 0, 0)
-				local crossY = fwd.X * turnDir.Z - fwd.Z * turnDir.X
-				local turnWord = crossY > 0 and "➡\nDIREITA" or "⬅\nESQUERDA"
-				earlyTurnText = string.format("%s\nEM %dm", turnWord, math.max(5, math.floor(bestDist / 3.5)))
-				if bestDist <= 190 then aimTarget = Vector3.new(refPos.X, refPos.Y, bestZ) end
-			end
-		end
-	end
-
+	-- GPS fluido seguindo a direção real da rua/destino (compatível com curvas de Osasco!)
 	if flatDist > 2 then
 		local bob = math.sin(os.clock() * 4.5) * 0.45
 		local arrowPos = Vector3.new(refPos.X, refPos.Y + hoverHeight + bob, refPos.Z)
-		local baseCF = CFrame.lookAt(arrowPos, Vector3.new(aimTarget.X, arrowPos.Y, aimTarget.Z))
+		local baseCF = CFrame.lookAt(arrowPos, Vector3.new(targetPos.X, arrowPos.Y, targetPos.Z))
 		for _, item in ipairs(arrowParts) do
 			item.part.CFrame = baseCF * item.offset
 		end
@@ -658,8 +630,6 @@ RunService.RenderStepped:Connect(function(dt)
 
 	if flatDist <= 28 then
 		dirBadge.Text = "🎯\nCHEGANDO"
-	elseif earlyTurnText then
-		dirBadge.Text = earlyTurnText
 	elseif refForward.Magnitude > 0.01 and flatDist > 2 then
 		local fwd = refForward.Unit
 		local dir = flatDelta.Unit
