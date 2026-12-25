@@ -59,7 +59,9 @@ local folder = Instance.new("Folder")
 folder.Name = "MapaLimpo"
 folder.Parent = Workspace
 
-local function makePart(name, size, pos, color, material, rot, canCollide)
+local MAX_PART_AXIS = 1800
+
+local function makeSinglePart(name, size, pos, color, material, rot, canCollide)
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Size = size
@@ -85,6 +87,27 @@ local function makePart(name, size, pos, color, material, rot, canCollide)
 	end
 	p.Parent = folder
 	return p
+end
+
+-- Divide automaticamente qualquer peça > 1800 studs (Roblox limita Part.Size em 2048!)
+local function makePart(name, size, pos, color, material, rot, canCollide)
+	if (not rot) and (size.X > MAX_PART_AXIS or size.Z > MAX_PART_AXIS) then
+		local nx = math.ceil(size.X / MAX_PART_AXIS)
+		local nz = math.ceil(size.Z / MAX_PART_AXIS)
+		local segX = size.X / nx
+		local segZ = size.Z / nz
+		local first = nil
+		for ix = 0, nx - 1 do
+			local ox = -size.X / 2 + segX * (ix + 0.5)
+			for iz = 0, nz - 1 do
+				local oz = -size.Z / 2 + segZ * (iz + 0.5)
+				local p = makeSinglePart(name, Vector3.new(segX, size.Y, segZ), Vector3.new(pos.X + ox, pos.Y, pos.Z + oz), color, material, nil, canCollide)
+				if not first then first = p end
+			end
+		end
+		return first
+	end
+	return makeSinglePart(name, size, pos, color, material, rot, canCollide)
 end
 
 local function addSignFace(board, face, text, textColor)
@@ -209,33 +232,38 @@ makePart("RioTiete", Vector3.new(2800, 0.8, 126), Vector3.new(70, -0.35, -527), 
 makePart("MargemRio", Vector3.new(2800, 1.5, 38), Vector3.new(70, 0.45, -445), Color3.fromRGB(88, 168, 96), Enum.Material.Grass, nil, true)
 makePart("MuretaMarginal", Vector3.new(2800, 3.2, 2.2), Vector3.new(70, 2.4, -426.5), Color3.fromRGB(180, 184, 190), Enum.Material.Concrete, nil, true)
 
--- Barreiras físicas e visuais nas 4 bordas do mapa (impedem queda no void!)
-local function makeMapBorder(name, size, pos)
-	makePart("MuretaBorda_" .. name, Vector3.new(size.X, 3.2, size.Z), Vector3.new(pos.X, 2.2, pos.Z), Color3.fromRGB(182, 186, 194), Enum.Material.Concrete, nil, true)
-	local wall = Instance.new("Part")
-	wall.Name = "BarreiraBorda_" .. name
-	wall.Size = Vector3.new(size.X, 70, size.Z)
-	wall.Position = Vector3.new(pos.X, 35, pos.Z)
-	wall.Anchored = true
-	wall.CanCollide = true
-	wall.CanQuery = false
-	wall.CanTouch = false
-	wall.Transparency = 1
-	wall.Parent = folder
+-- Barreiras físicas e visuais nas 4 bordas do mapa (segmentadas < 1800 studs para nunca sofrer corte em 2048!)
+local function makeInvisibleBox(name, size, pos)
+	local nx = math.ceil(size.X / MAX_PART_AXIS)
+	local nz = math.ceil(size.Z / MAX_PART_AXIS)
+	local segX = size.X / nx
+	local segZ = size.Z / nz
+	for ix = 0, nx - 1 do
+		local ox = -size.X / 2 + segX * (ix + 0.5)
+		for iz = 0, nz - 1 do
+			local oz = -size.Z / 2 + segZ * (iz + 0.5)
+			local wall = Instance.new("Part")
+			wall.Name = name
+			wall.Size = Vector3.new(segX, size.Y, segZ)
+			wall.Position = Vector3.new(pos.X + ox, pos.Y, pos.Z + oz)
+			wall.Anchored = true
+			wall.CanCollide = true
+			wall.CanQuery = false
+			wall.CanTouch = false
+			wall.Transparency = 1
+			wall.Parent = folder
+		end
+	end
 end
-makeMapBorder("Oeste", Vector3.new(6, 70, 940), Vector3.new(-1175, 35, 37))
-makeMapBorder("Leste", Vector3.new(6, 70, 940), Vector3.new(1315, 35, 37))
-makeMapBorder("Sul", Vector3.new(2500, 70, 6), Vector3.new(70, 35, 500))
-local northWall = Instance.new("Part")
-northWall.Name = "BarreiraBorda_Norte"
-northWall.Size = Vector3.new(2500, 70, 6)
-northWall.Position = Vector3.new(70, 35, -426.5)
-northWall.Anchored = true
-northWall.CanCollide = true
-northWall.CanQuery = false
-northWall.CanTouch = false
-northWall.Transparency = 1
-northWall.Parent = folder
+makeInvisibleBox("ChaoSeguranca", Vector3.new(3600, 4, 2400), Vector3.new(70, -5, 40))
+local function makeMapBorder(name, curbSize, curbPos, wallSize, wallPos)
+	makePart("MuretaBorda_" .. name, curbSize, curbPos, Color3.fromRGB(182, 186, 194), Enum.Material.Concrete, nil, true)
+	makeInvisibleBox("BarreiraBorda_" .. name, wallSize, wallPos)
+end
+makeMapBorder("Oeste", Vector3.new(6, 3.2, 940), Vector3.new(-1175, 2.2, 37), Vector3.new(40, 140, 1020), Vector3.new(-1195, 70, 37))
+makeMapBorder("Leste", Vector3.new(6, 3.2, 940), Vector3.new(1315, 2.2, 37), Vector3.new(40, 140, 1020), Vector3.new(1335, 70, 37))
+makeMapBorder("Sul", Vector3.new(2500, 3.2, 6), Vector3.new(70, 2.2, 500), Vector3.new(2600, 140, 40), Vector3.new(70, 70, 520))
+makeInvisibleBox("BarreiraBorda_Norte", Vector3.new(2600, 140, 40), Vector3.new(70, 70, -446.5))
 
 for x = -1160, 1260, 220 do
 	makeTree(x, -445, 1.25)
