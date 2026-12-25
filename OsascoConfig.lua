@@ -1,6 +1,6 @@
--- Corre Maluco Osasco V4 — Configuração Compartilhada (ModuleScript)
+-- Corre Maluco Osasco V7 — GTA Osasco: Configuração Oficial do Mapa Real (ModuleScript)
 -- Colar em: ReplicatedStorage > ModuleScript (nome exato: OsascoConfig)
--- Fonte única de verdade para veículos, skins, upgrades, pontos de Osasco, desafios, vias e HUD responsiva.
+-- Fonte única de verdade para ruas curvas reais, Rio Tietê, CPTM, veículos, skins, upgrades, 20 pontos, 12 desafios e HUD.
 
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,7 +9,7 @@ local Debris = game:GetService("Debris")
 
 local OsascoConfig = {}
 
--- 0. Assets gratuitos validados da Creator Store (Áudio + Textura de Asfalto)
+-- 0. Assets gratuitos validados da Creator Store (Áudio)
 OsascoConfig.SOUNDS = {
 	MotorLoop = "rbxassetid://80317022777602",
 	DriftSkid = "rbxassetid://9120399077",
@@ -24,7 +24,6 @@ OsascoConfig.SOUNDS = {
 }
 
 OsascoConfig.TEXTURES = {
-	-- Enum.Material.Asphalt nativo usado diretamente (sem Decal ID incompatível com Texture)
 	asphalt = nil,
 }
 
@@ -57,30 +56,209 @@ function OsascoConfig.PlaySFX(soundKey, volume, pitch)
 	Debris:AddItem(sfx, 8)
 end
 
--- 1. Grade de vias, limites físicos e Delegacia do mapa expandido V5 (Osasco + Castello Branco + Zona Norte)
+-- 1. Geografia real de Osasco (baseada no mapa oficial de satélite enviado pelo usuário)
+OsascoConfig.MAP_LIMITS = {
+	minX = -1260,
+	maxX = 1360,
+	minZ = -980,
+	maxZ = 920,
+}
+
 OsascoConfig.ROAD_GRID = {
-	horizontalZ = { -1180, -960, -700, -240, 40, 260, 440 },
-	verticalX = { -760, -480, -200, 80, 340, 620, 920, 1180 },
+	horizontalZ = { -715, -445, -195, 60, 480 },
+	verticalX = { -1040, -760, 105, 580, 1020 },
 	bounds = {
-		minX = -1200,
-		maxX = 1340,
-		minZ = -1240,
-		maxZ = 520,
+		minX = -1280,
+		maxX = 1380,
+		minZ = -1000,
+		maxZ = 940,
 	},
 }
 
-OsascoConfig.MAP_LIMITS = {
-	minX = -1170,
-	maxX = 1310,
-	minZ = -1215,
-	maxZ = 495,
+OsascoConfig.VIADUCT_XS = { -1010, 105, 580, 1050 }
+
+OsascoConfig.RIO_TIETE = {
+	{ -1280, -720 },
+	{ -880, -690 },
+	{ -460, -640 },
+	{ -120, -550 },
+	{ 240, -530 },
+	{ 640, -505 },
+	{ 1020, -530 },
+	{ 1380, -470 },
 }
 
+OsascoConfig.CPTM_LINE = {
+	{ -1280, -445 },
+	{ -880, -405 },
+	{ -420, -345 },
+	{ 60, -335 },
+	{ 360, -300 },
+	{ 580, -250 },
+	{ 1020, -180 },
+	{ 1380, -140 },
+}
+
+OsascoConfig.ROADS = {
+	{
+		id = "Rodoanel_SP021",
+		name = "Rodoanel Mário Covas (SP-021)",
+		kind = "highway",
+		width = 52,
+		color = Color3.fromRGB(228, 178, 52),
+		points = { { -1120, 880 }, { -1090, 420 }, { -1040, -60 }, { -1015, -460 }, { -980, -860 } },
+	},
+	{
+		id = "CastelloBranco_SP280",
+		name = "Rodovia Castello Branco (SP-280)",
+		kind = "highway",
+		width = 64,
+		color = Color3.fromRGB(52, 158, 92),
+		points = { { -1240, -860 }, { -820, -830 }, { -360, -765 }, { 105, -715 }, { 580, -665 }, { 1050, -645 }, { 1340, -685 } },
+	},
+	{
+		id = "Av_Autonomistas",
+		name = "Av. dos Autonomistas",
+		kind = "avenue",
+		width = 54,
+		color = Color3.fromRGB(168, 176, 190),
+		points = { { -1120, -360 }, { -760, -315 }, { -320, -240 }, { 105, -195 }, { 480, -110 }, { 720, 120 }, { 980, 380 }, { 1240, 580 } },
+	},
+	{
+		id = "Av_NacoesUnidas",
+		name = "Av. das Nações Unidas",
+		kind = "street",
+		width = 34,
+		color = Color3.fromRGB(108, 116, 128),
+		points = { { -160, -435 }, { 105, -445 }, { 360, -435 }, { 580, -420 }, { 960, -440 }, { 1220, -380 } },
+	},
+	{
+		id = "Corredor_Central",
+		name = "Corredor Central / Bussocaba",
+		kind = "avenue",
+		width = 38,
+		color = Color3.fromRGB(132, 140, 152),
+		points = { { 105, -940 }, { 105, -715 }, { 105, -445 }, { 105, -195 }, { 120, 120 }, { 140, 480 }, { 160, 860 } },
+	},
+	{
+		id = "Av_Brasil_Bonfim",
+		name = "Av. Brasil / Bonfim / Calçadão",
+		kind = "avenue",
+		width = 38,
+		color = Color3.fromRGB(132, 140, 152),
+		points = { { 610, -940 }, { 580, -665 }, { 580, -420 }, { 560, -180 }, { 560, 80 }, { 580, 440 }, { 600, 840 } },
+	},
+	{
+		id = "Corredor_Altino_Uniao",
+		name = "Corredor Pres. Altino / Shopping União",
+		kind = "avenue",
+		width = 36,
+		color = Color3.fromRGB(132, 140, 152),
+		points = { { 1060, -920 }, { 1050, -645 }, { 1050, -420 }, { 1020, -175 }, { 995, 120 }, { 980, 380 }, { 960, 820 } },
+	},
+	{
+		id = "Av_Hildebrando_Feijo",
+		name = "Av. Hildebrando de Lima / Feijó",
+		kind = "street",
+		width = 34,
+		color = Color3.fromRGB(108, 116, 128),
+		points = { { -1040, -60 }, { -680, -20 }, { -280, 15 }, { 120, 60 }, { 560, 80 } },
+	},
+	{
+		id = "Av_Eucalipto_DasFlores",
+		name = "Av. Eucalipto / das Flores",
+		kind = "street",
+		width = 32,
+		color = Color3.fromRGB(108, 116, 128),
+		points = { { -760, -315 }, { -720, 120 }, { -640, 450 }, { -220, 485 }, { 140, 480 }, { 420, 440 }, { 760, 550 } },
+	},
+	{
+		id = "Av_SantoAntonio",
+		name = "Av. Santo Antônio",
+		kind = "street",
+		width = 34,
+		color = Color3.fromRGB(108, 116, 128),
+		points = { { 250, -145 }, { 330, 150 }, { 420, 440 }, { 520, 780 } },
+	},
+}
+
+OsascoConfig.DISTRICT_LABELS = {
+	{ text = "QUITAÚNA", x = -840, z = -180 },
+	{ text = "KM 18", x = -320, z = -130 },
+	{ text = "C. FLORES", x = -560, z = 340 },
+	{ text = "CENTRO", x = 440, z = -20 },
+	{ text = "BELA VISTA", x = 210, z = 310 },
+	{ text = "VILA YARA", x = 920, z = 240 },
+	{ text = "ALTINO", x = 1120, z = -240 },
+	{ text = "CASTELLO", x = 280, z = -760 },
+	{ text = "ROCHDALE", x = 720, z = -840 },
+}
+
+function OsascoConfig.SamplePolylineZ(pts, x)
+	if not pts or #pts == 0 then
+		return 0
+	end
+	if x <= pts[1][1] then
+		return pts[1][2]
+	end
+	if x >= pts[#pts][1] then
+		return pts[#pts][2]
+	end
+	for i = 1, #pts - 1 do
+		local x1, z1 = pts[i][1], pts[i][2]
+		local x2, z2 = pts[i + 1][1], pts[i + 1][2]
+		if x >= x1 and x <= x2 then
+			local t = (x2 ~= x1) and ((x - x1) / (x2 - x1)) or 0
+			return z1 + (z2 - z1) * t
+		end
+	end
+	return pts[#pts][2]
+end
+
+function OsascoConfig.GetRiverZ(x)
+	return OsascoConfig.SamplePolylineZ(OsascoConfig.RIO_TIETE, x)
+end
+
+function OsascoConfig.GetCptmZ(x)
+	return OsascoConfig.SamplePolylineZ(OsascoConfig.CPTM_LINE, x)
+end
+
+function OsascoConfig.GetNearestRoadPos(pos)
+	local px, pz = pos.X, pos.Z
+	local bestDistSq = math.huge
+	local bestX, bestZ = -320, -240
+
+	for _, road in ipairs(OsascoConfig.ROADS) do
+		local pts = road.points
+		for i = 1, #pts - 1 do
+			local ax, az = pts[i][1], pts[i][2]
+			local bx, bz = pts[i + 1][1], pts[i + 1][2]
+			local mx, mz = (ax + bx) * 0.5, (az + bz) * 0.5
+			if math.abs(mz - OsascoConfig.GetRiverZ(mx)) > 62 then
+				local abx, abz = bx - ax, bz - az
+				local lenSq = abx * abx + abz * abz
+				local t = lenSq > 0 and math.clamp(((px - ax) * abx + (pz - az) * abz) / lenSq, 0, 1) or 0
+				local cx, cz = ax + abx * t, az + abz * t
+				if math.abs(cz - OsascoConfig.GetRiverZ(cx)) > 62 then
+					local dx, dz = px - cx, pz - cz
+					local dSq = dx * dx + dz * dz
+					if dSq < bestDistSq then
+						bestDistSq = dSq
+						bestX, bestZ = cx, cz
+					end
+				end
+			end
+		end
+	end
+
+	return Vector3.new(bestX, 4.5, bestZ)
+end
+
 OsascoConfig.JAIL = {
-	cellPos = Vector3.new(-76, 4.2, -318),
-	releasePos = Vector3.new(-120, 3.5, -284),
-	carPos = Vector3.new(-145, 4.2, -252),
-	triggerPos = Vector3.new(-120, 3.0, -296),
+	cellPos = Vector3.new(362, 4.2, -385),
+	releasePos = Vector3.new(320, 3.5, -418),
+	carPos = Vector3.new(280, 4.2, -432),
+	triggerPos = Vector3.new(320, 3.0, -425),
 	bailCost = 60,
 }
 
@@ -288,35 +466,35 @@ function OsascoConfig.ComputeVehicleSpecs(vehicleId, upgradeLevels)
 	}
 end
 
--- 5. Os 20 pontos oficiais de Osasco (14 originais + 6 Castello Branco / Zona Norte)
+-- 5. Os 20 pontos oficiais de Osasco no mapa real (índice 1 = Km 18!)
 OsascoConfig.LOCATIONS = {
-	{ name = "Km 18 (Av. dos Autonomistas)", pos = Vector3.new(-720, 1.0, 66) },
-	{ name = "Estação Cmte. Sampaio (Km 18)", pos = Vector3.new(-760, 1.0, -258) },
-	{ name = "Quitaúna (Autonomistas Oeste)", pos = Vector3.new(-980, 1.0, 14) },
-	{ name = "Jardim das Flores", pos = Vector3.new(-440, 1.0, 14) },
-	{ name = "Parque de Osasco / Borboletário", pos = Vector3.new(-340, 1.0, 276) },
-	{ name = "Prefeitura de Osasco (Bela Vista)", pos = Vector3.new(-60, 1.0, 66) },
-	{ name = "Av. Santo Antônio (Bela Vista)", pos = Vector3.new(-160, 1.0, 244) },
-	{ name = "Centro — Av. Primitiva Vianco", pos = Vector3.new(115, 1.0, 14) },
-	{ name = "Calçadão de Osasco (Rua Antônio Agu)", pos = Vector3.new(480, 1.0, 66) },
-	{ name = "Estação Osasco (Linhas 8 & 9)", pos = Vector3.new(340, 1.0, -258) },
-	{ name = "Rodoviária de Osasco", pos = Vector3.new(545, 1.0, -258) },
-	{ name = "Shopping de Osasco (Vila Yara)", pos = Vector3.new(770, 1.0, 66) },
-	{ name = "Estação Presidente Altino", pos = Vector3.new(920, 1.0, -258) },
-	{ name = "Vila Yara Sul", pos = Vector3.new(960, 1.0, 244) },
-	{ name = "Rod. Castello Branco — Acesso Km 18", pos = Vector3.new(-480, 1.0, -736) },
-	{ name = "Parque do Bonfim (Zona Norte)", pos = Vector3.new(-340, 1.0, -934) },
-	{ name = "Rod. Castello Branco — Centro / Bonfim", pos = Vector3.new(80, 1.0, -736) },
-	{ name = "Arena Osasco (Rochdale)", pos = Vector3.new(210, 1.0, -986) },
-	{ name = "Atacadão da Zona Norte (Rocha)", pos = Vector3.new(770, 1.0, -934) },
-	{ name = "Rochdale / Mutinga (Zona Norte)", pos = Vector3.new(-620, 1.0, -1158) },
+	{ name = "Km 18 (Av. dos Autonomistas)", pos = Vector3.new(-320, 1.0, -240) },
+	{ name = "Quitaúna / Quartel 2º BIL", pos = Vector3.new(-760, 1.0, -315) },
+	{ name = "Estação Cmte. Sampaio (Km 18)", pos = Vector3.new(-320, 1.0, -305) },
+	{ name = "UNIFESP Campus Osasco", pos = Vector3.new(-720, 1.0, 120) },
+	{ name = "Cidade das Flores", pos = Vector3.new(-640, 1.0, 450) },
+	{ name = "MercadoCar (Industrial Centro)", pos = Vector3.new(105, 1.0, -265) },
+	{ name = "1º DP / Av. das Nações Unidas", pos = Vector3.new(320, 1.0, -435) },
+	{ name = "Estação Osasco (Largo)", pos = Vector3.new(560, 1.0, -180) },
+	{ name = "Calçadão de Osasco (Rua Antônio Agu)", pos = Vector3.new(560, 1.0, -10) },
+	{ name = "Centro — Av. dos Autonomistas", pos = Vector3.new(480, 1.0, -110) },
+	{ name = "Prefeitura de Osasco (Bela Vista)", pos = Vector3.new(120, 1.0, 220) },
+	{ name = "Catedral de Santo Antônio", pos = Vector3.new(360, 1.0, 355) },
+	{ name = "Parque Ecológico Dionísio Alvarez", pos = Vector3.new(140, 1.0, 480) },
+	{ name = "Shopping União de Osasco", pos = Vector3.new(980, 1.0, 380) },
+	{ name = "Estação Presidente Altino", pos = Vector3.new(1020, 1.0, -125) },
+	{ name = "Havan Osasco (Marginal)", pos = Vector3.new(1050, 1.0, -420) },
+	{ name = "Rod. Castello Branco — Acesso Central", pos = Vector3.new(105, 1.0, -715) },
+	{ name = "Rod. Castello Branco — Acesso Km 18", pos = Vector3.new(-360, 1.0, -765) },
+	{ name = "Rochdale / Arena Osasco", pos = Vector3.new(610, 1.0, -860) },
+	{ name = "Rodoanel SP-021 (Quitaúna)", pos = Vector3.new(-1040, 1.0, -60) },
 }
 
--- 6. Desafios persistentes (8 anteriores preservados + 4 novos)
+-- 6. Desafios persistentes (12 desafios)
 OsascoConfig.CHALLENGES = {
 	{ id = "corrida1", title = "Primeiro Corre (1 corrida)", goal = 1, reward = 30 },
 	{ id = "dogao5", title = "Caçador de Dogão (5 Dogões)", goal = 5, reward = 50 },
-	{ id = "ponte", title = "Cruzar a Ponte Metálica", goal = 1, reward = 40 },
+	{ id = "ponte", title = "Cruzar o Viaduto do Tietê", goal = 1, reward = 40 },
 	{ id = "salto2", title = "Piloto Acrobata (2 saltos)", goal = 2, reward = 45 },
 	{ id = "corrida10", title = "Taxista Raiz (10 corridas)", goal = 10, reward = 110 },
 	{ id = "combo4", title = "Mestre do Combo (Combo x4)", goal = 4, reward = 85 },
@@ -333,7 +511,7 @@ for _, ch in ipairs(OsascoConfig.CHALLENGES) do
 	OsascoConfig.CHALLENGE_BY_ID[ch.id] = ch
 end
 
--- 7. Utilitário compartilhado de HUD responsiva (PC + Celular), sem duplicar código nem vazar conexões
+-- 7. Utilitário compartilhado de HUD responsiva (PC + Celular)
 function OsascoConfig.SetupResponsiveHUD(targetGui, options)
 	local opts = type(options) == "table" and options or {}
 	local uiScale = targetGui:FindFirstChildOfClass("UIScale")
