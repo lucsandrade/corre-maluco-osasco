@@ -50,7 +50,7 @@ if terrain then
 	clouds.Name = "OsascoNuvens"; clouds.Cover = 0.48; clouds.Density = 0.55; clouds.Color = Color3.fromRGB(255, 240, 222); clouds.Parent = terrain
 end
 
-for _, name in ipairs({ "MapaLimpo", "MapaExpandido", "Cidade", "VisualMaxKm18", "VisualKm18", "TaxiPrototipo", "SpawnLocation" }) do
+for _, name in ipairs({ "Baseplate", "MapaLimpo", "MapaExpandido", "Cidade", "VisualMaxKm18", "VisualKm18", "TaxiPrototipo", "SpawnLocation" }) do
 	local old = Workspace:FindFirstChild(name)
 	if old then old:Destroy() end
 end
@@ -531,7 +531,7 @@ sideSign(920, -298, "ESTAÇÃO PRES. ALTINO", 0, Color3.fromRGB(185, 65, 55), 52
 -- 1º DP • DELEGACIA & CADEIA DE OSASCO (X = -120, Z = -318)
 do
 	local dpX, dpZ = -120, -318
-	makePart("PisoDelegacia", Vector3.new(92, 1.2, 62), Vector3.new(dpX, 0.6, dpZ + 8), Color3.fromRGB(192, 196, 204), Enum.Material.Concrete, nil, true)
+	makePart("PisoDelegacia", Vector3.new(108, 1.2, 62), Vector3.new(-112, 0.6, dpZ + 8), Color3.fromRGB(192, 196, 204), Enum.Material.Concrete, nil, true)
 	makePart("DelegaciaCorpo", Vector3.new(64, 22, 34), Vector3.new(dpX, 12, dpZ - 4), Color3.fromRGB(232, 236, 242), Enum.Material.Concrete, nil, true)
 	makePart("DelegaciaFaixa", Vector3.new(65, 4.5, 35), Vector3.new(dpX, 20.5, dpZ - 4), Color3.fromRGB(24, 52, 110), Enum.Material.SmoothPlastic, nil, false)
 	makePart("DelegaciaVitrine", Vector3.new(44, 7.5, 0.6), Vector3.new(dpX, 5.2, dpZ + 13.3), Color3.fromRGB(85, 150, 205), Enum.Material.Glass, nil, false)
@@ -541,8 +541,8 @@ do
 	addSignFace(dpSign, Enum.NormalId.Front, "1º DP • DELEGACIA DE OSASCO")
 	addSignFace(dpSign, Enum.NormalId.Back, "1º DP • DELEGACIA DE OSASCO")
 
-	-- Cela gradeada sólida na lateral/frente do DP (jogador vê a rua de dentro!)
-	local cX, cZ = -120, -326
+	-- Cela gradeada sólida no anexo lateral direito (100% oco, fora de DelegaciaCorpo que termina em X = -88!)
+	local cX, cZ = -76, -318
 	makePart("CelaPiso", Vector3.new(18, 1.0, 14), Vector3.new(cX, 1.1, cZ), Color3.fromRGB(92, 96, 104), Enum.Material.Concrete, nil, true)
 	makePart("CelaTeto", Vector3.new(18, 1.2, 14), Vector3.new(cX, 13.2, cZ), Color3.fromRGB(72, 76, 84), Enum.Material.Concrete, nil, true)
 	makePart("CelaParedeFundo", Vector3.new(18, 12, 1.2), Vector3.new(cX, 7.1, cZ - 6.6), Color3.fromRGB(115, 120, 128), Enum.Material.Concrete, nil, true)
@@ -552,6 +552,9 @@ do
 		makePart("GradeCela", Vector3.new(0.45, 12, 0.45), Vector3.new(cX + gx, 7.1, cZ + 6.6), Color3.fromRGB(48, 52, 60), Enum.Material.Metal, nil, true)
 	end
 	makePart("BarraCela", Vector3.new(18, 0.55, 0.55), Vector3.new(cX, 7.1, cZ + 6.6), Color3.fromRGB(48, 52, 60), Enum.Material.Metal, nil, true)
+	local celaSign = makePart("PlacaCela", Vector3.new(16, 2.6, 0.8), Vector3.new(cX, 14.5, cZ + 6.6), Color3.fromRGB(165, 42, 42), Enum.Material.SmoothPlastic, nil, false)
+	addSignFace(celaSign, Enum.NormalId.Front, "CELA 1º DP")
+	addSignFace(celaSign, Enum.NormalId.Back, "CELA 1º DP")
 
 	-- 2 viaturas estacionadas na porta da Delegacia
 	for _, vx in ipairs({ -95, -145 }) do
