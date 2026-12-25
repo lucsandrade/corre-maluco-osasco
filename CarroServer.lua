@@ -764,18 +764,18 @@ carEvent.OnServerEvent:Connect(function(player, action)
 	end
 end)
 
--- Guarda anti-queda global no servidor (recupera carro se cair abaixo de Y = -3 ou sair dos limites)
+-- Guarda anti-queda global no servidor (recupera carro se cair abaixo de Y = -2 ou sair dos limites)
 task.spawn(function()
 	local limits = OsascoConfig.MAP_LIMITS
 	local hZ = OsascoConfig.ROAD_GRID.horizontalZ
 	while carsFolder.Parent do
-		task.wait(0.6)
+		task.wait(0.35)
 		for _, car in pairs(playerCars) do
 			if car and car.Parent then
 				local ch = car:FindFirstChild("Chassi")
 				if ch then
 					local p = ch.Position
-					if p.Y < -3 or p.X < limits.minX - 6 or p.X > limits.maxX + 6 or p.Z < limits.minZ - 6 or p.Z > limits.maxZ + 6 then
+					if p.Y < -2 or p.X < limits.minX - 6 or p.X > limits.maxX + 6 or p.Z < limits.minZ - 6 or p.Z > limits.maxZ + 6 then
 						local clampedX = math.clamp(p.X, limits.minX + 24, limits.maxX - 24)
 						local bestZ = hZ[1]
 						local bestD = math.abs(p.Z - bestZ)
