@@ -5,8 +5,40 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 
 local OsascoConfig = require(ReplicatedStorage:WaitForChild("OsascoConfig"))
+
+local function createLoopSound(name, key)
+	local old = SoundService:FindFirstChild(name)
+	if old then old:Destroy() end
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = (OsascoConfig.SOUNDS and OsascoConfig.SOUNDS[key]) or ""
+	s.Looped = true
+	s.Volume = 0
+	s.Parent = SoundService
+	return s
+end
+
+local engineSound = createLoopSound("MotorOsasco_Local", "MotorLoop")
+local driftSound = createLoopSound("DriftOsasco_Local", "DriftSkid")
+local lastImpactSfx = 0
+
+local ENGINE_PITCH_MULT = {
+	moto = 1.32,
+	esportivo = 1.15,
+	taxi = 1.0,
+	camionete = 0.85,
+	onibus = 0.72,
+}
+local HORN_PITCH_MULT = {
+	moto = 1.28,
+	esportivo = 1.04,
+	taxi = 1.0,
+	camionete = 0.88,
+	onibus = 0.72,
+}
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -168,15 +200,55 @@ hintCorner.CornerRadius = UDim.new(0, 12)
 hintCorner.Parent = hintLabel
 
 local lastSummon = 0
+local lastDriftReport = 0
+local lastSpeedReport = 0
+local summonTextDefault = isTouch and "🚕 CHAMAR MEU CARRO" or "🚕 CHAMAR TÁXI (T)"
+
+local function refreshHintVisibility()
+	if currentSeat or player:GetAttribute("OsascoJailed") == true then
+		hintLabel.Visible = false
+	else
+		hintLabel.Visible = true
+	end
+end
+
+player:GetAttributeChangedSignal("OsascoJailed"):Connect(refreshHintVisibility)
+
+carEvent.OnClientEvent:Connect(function(data)
+	if type(data) ~= "table" then return end
+	if data.kind == "Summoned" then
+		hintLabel.Text = "🚕 Carro chegou!"
+		task.delay(1.2, function()
+			hintLabel.Text = summonTextDefault
+		end)
+	elseif data.kind == "Toast" and data.text then
+		hintLabel.Text = data.text
+		hintLabel.Visible = true
+		task.delay(2.2, function()
+			hintLabel.Text = summonTextDefault
+			refreshHintVisibility()
+		end)
+	end
+end)
+
 local function doSummon()
 	if currentSeat then
 		return
 	end
-	if os.clock() - lastSummon < 2.5 then
+	if player:GetAttribute("OsascoJailed") == true then
+		return
+	end
+	if os.clock() - lastSummon < 1.6 then
 		return
 	end
 	lastSummon = os.clock()
+	hintLabel.Text = "🚕 Chamando..."
 	carEvent:FireServer("Summon")
+	task.delay(1.2, function()
+		if not currentSeat then
+			hintLabel.Text = summonTextDefault
+		end
+	end)
 end
 hintLabel.MouseButton1Click:Connect(doSummon)
 
@@ -189,6 +261,7 @@ local function doHonk()
 	end
 	lastHonk = os.clock()
 	shakeIntensity = math.max(shakeIntensity, 0.25)
+	-- Som 3D da buzina já é tocado pelo servidor no Chassi (audível por todos sem duplicar!)
 	carEvent:FireServer("Honk")
 end
 
@@ -259,6 +332,7 @@ if eventosEvent then
 			)
 			boostTimer = math.max(boostTimer, 0.55)
 			shakeIntensity = math.max(shakeIntensity, 0.9)
+			OsascoConfig.PlaySFX("TurboBoost", 0.48, 1.08)
 		end
 	end)
 end
@@ -313,6 +387,10 @@ local function attachCharacter(char)
 			if currentCar then
 				setDriftTrails(currentCar, false)
 			end
+			if engineSound.IsPlaying then engineSound:Stop() end
+			if driftSound.IsPlaying then driftSound:Stop() end
+			engineSound.Volume = 0
+			driftSound.Volume = 0
 			if currentHum then
 				currentHum.CameraOffset = Vector3.zero
 			end
@@ -330,7 +408,7 @@ local function attachCharacter(char)
 			if mobileCluster then
 				mobileCluster.Visible = false
 			end
-			hintLabel.Visible = true
+			refreshHintVisibility()
 			if workspace.CurrentCamera then
 				workspace.CurrentCamera.FieldOfView = 70
 			end
@@ -374,6 +452,10 @@ RunService.Heartbeat:Connect(function(dt)
 	local speedDrop = math.abs(lastForwardSpeed) - math.abs(forwardSpeed)
 	if speedDrop > 28 then
 		shakeIntensity = math.max(shakeIntensity, math.clamp(speedDrop / 55, 0.35, 1.0))
+		if os.clock() - lastImpactSfx >= 0.45 then
+			lastImpactSfx = os.clock()
+			OsascoConfig.PlaySFX("Impacto", math.clamp(speedDrop / 65, 0.2, 0.55), 0.95)
+		end
 	end
 	lastForwardSpeed = forwardSpeed
 
@@ -400,6 +482,11 @@ RunService.Heartbeat:Connect(function(dt)
 			if driftCharge >= 0.55 then
 				boostTimer = 0.45 + driftCharge * 0.45
 				shakeIntensity = math.max(shakeIntensity, 0.5)
+				OsascoConfig.PlaySFX("TurboBoost", 0.45, 1.05)
+				if math.abs(forwardSpeed) >= 34 and os.clock() - lastDriftReport >= 2.6 then
+					lastDriftReport = os.clock()
+					carEvent:FireServer("DriftTurbo")
+				end
 			end
 			driftCharge = math.max(0, driftCharge - dt * 2.5)
 		end
@@ -441,7 +528,9 @@ RunService.Heartbeat:Connect(function(dt)
 
 		local newVel = slopeForward * forwardSpeed + slopeRight * lateralSpeed
 		if floorNormal.Y > 0.99 then
-			newVel = Vector3.new(newVel.X, math.min(vel.Y, 0), newVel.Z)
+			newVel = Vector3.new(newVel.X, math.clamp(vel.Y, -35, 2), newVel.Z)
+		else
+			newVel = Vector3.new(newVel.X, math.min(newVel.Y, 18), newVel.Z)
 		end
 		currentChassis.AssemblyLinearVelocity = newVel
 
@@ -472,6 +561,26 @@ RunService.Heartbeat:Connect(function(dt)
 
 	setDriftTrails(currentCar, isDrifting)
 	setBrakeLights(currentCar, isBraking)
+
+	-- Áudio reativo do motor e do drift (respeita botão SOM/MUDO)
+	local audioMuted = (workspace:GetAttribute("OsascoAudioMode") == "MUDO")
+	if audioMuted then
+		if engineSound.IsPlaying then engineSound:Stop() end
+		if driftSound.IsPlaying then driftSound:Stop() end
+	else
+		local vId = currentCar:GetAttribute("VehicleId") or "taxi"
+		local spdRatio = math.clamp(math.abs(forwardSpeed) / math.max(vMax, 40), 0, 1.2)
+		local targetEngVol = 0.16 + math.clamp(spdRatio, 0, 1) * 0.22
+		local targetEngPitch = (0.72 + spdRatio * 1.0 + (boostTimer > 0 and 0.24 or 0)) * (ENGINE_PITCH_MULT[vId] or 1.0)
+		engineSound.Volume = engineSound.Volume + (targetEngVol - engineSound.Volume) * math.min(dt * 8, 1)
+		engineSound.PlaybackSpeed = math.clamp(engineSound.PlaybackSpeed + (targetEngPitch - engineSound.PlaybackSpeed) * math.min(dt * 8, 1), 0.5, 2.5)
+		if not engineSound.IsPlaying then pcall(function() engineSound:Play() end) end
+
+		local targetDriftVol = isDrifting and 0.28 or 0
+		driftSound.Volume = driftSound.Volume + (targetDriftVol - driftSound.Volume) * math.min(dt * 12, 1)
+		if isDrifting and not driftSound.IsPlaying then pcall(function() driftSound:Play() end)
+		elseif not isDrifting and driftSound.Volume < 0.02 and driftSound.IsPlaying then driftSound:Stop() end
+	end
 
 	-- FOV proporcional ao vMax real de cada veículo!
 	local cam = workspace.CurrentCamera
@@ -505,6 +614,10 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 
 	local kmh = math.floor(math.abs(forwardSpeed) * 1.15)
+	if kmh >= 100 and grounded and os.clock() - lastSpeedReport >= 5.5 then
+		lastSpeedReport = os.clock()
+		carEvent:FireServer("HighSpeed")
+	end
 	speedLabel.Text = tostring(kmh) .. " KM/H"
 	if boostTimer > 0 then
 		statusLabel.Text = "🔥 TURBO ATIVO!"
