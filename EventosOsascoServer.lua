@@ -160,9 +160,9 @@ gameHook.Event:Connect(function(player, eventType, data)
 	elseif eventType == "DriftTurbo" then
 		updateRecord(player, "recordAdd", "totalDrifts", 1)
 		incrementChallenge(player, "drift5", 1)
-		-- Verifica se o drift foi dentro de uma das 2 Zonas de Drift Bonus
+		-- Verifica se o drift foi dentro de uma das 3 Zonas de Drift Bonus
 		if typeof(data) == "Vector3" then
-			for _, dz in ipairs({ Vector3.new(-60, 1.3, 108), Vector3.new(770, 1.3, 98) }) do
+			for _, dz in ipairs({ Vector3.new(-60, 1.3, 108), Vector3.new(770, 1.3, 98), Vector3.new(770, 1.3, -780) }) do
 				if (Vector3.new(data.X, 0, data.Z) - Vector3.new(dz.X, 0, dz.Z)).Magnitude <= 42 then
 					local prize = 15 * rushMultiplier
 					addMoney(player, prize)
@@ -180,7 +180,7 @@ gameHook.Event:Connect(function(player, eventType, data)
 	end
 end)
 
--- 1. 16 Dogões Dourados espalhados por Osasco
+-- 1. 22 Dogões Dourados espalhados por Osasco + Castello Branco + Zona Norte
 local DOGAO_SPOTS = {
 	Vector3.new(-880, 4.0, 40), Vector3.new(-620, 4.0, 40), Vector3.new(-340, 4.0, 40),
 	Vector3.new(-60, 4.0, 40), Vector3.new(210, 4.0, 40), Vector3.new(480, 4.0, 40),
@@ -188,6 +188,8 @@ local DOGAO_SPOTS = {
 	Vector3.new(480, 4.2, 155), Vector3.new(340, 4.0, -240), Vector3.new(545, 4.0, -240),
 	Vector3.new(-760, 4.0, -240), Vector3.new(-340, 4.2, 308), Vector3.new(-160, 4.0, 260),
 	Vector3.new(920, 4.0, 260),
+	Vector3.new(-720, 4.0, -682), Vector3.new(180, 4.0, -718), Vector3.new(820, 4.0, -682),
+	Vector3.new(-340, 4.2, -835), Vector3.new(210, 4.0, -960), Vector3.new(-620, 4.0, -1180),
 }
 
 local collectibles = {}
@@ -221,7 +223,7 @@ for i, pos in ipairs(DOGAO_SPOTS) do
 	table.insert(collectibles, { part = p, basePos = pos, active = true, respawnAt = 0 })
 end
 
--- 2. 6 Rampas de Salto Maluco (todas alinhadas com suas ruas!)
+-- 2. 8 Rampas de Salto Maluco (todas alinhadas com suas ruas!)
 local RAMP_SPOTS = {
 	{ pos = Vector3.new(-480, 1.0, 155), rotY = 0, name = "Salto do Km 18" },
 	{ pos = Vector3.new(80, 1.0, -110), rotY = 0, name = "Salto do Centro" },
@@ -229,9 +231,11 @@ local RAMP_SPOTS = {
 	{ pos = Vector3.new(-200, 1.0, 350), rotY = 0, name = "Salto do Parque" },
 	{ pos = Vector3.new(340, 1.0, 175), rotY = 0, name = "Salto da Estação" },
 	{ pos = Vector3.new(-760, 1.0, -110), rotY = 0, name = "Salto Cmte. Sampaio" },
+	{ pos = Vector3.new(-480, 1.0, -830), rotY = 0, name = "Salto do Bonfim" },
+	{ pos = Vector3.new(80, 1.0, -1070), rotY = 0, name = "Salto do Rochdale" },
 }
 
--- 2b. 8 Anéis/Portais de Turbo espalhados por Osasco (+R$ 12 + boost!)
+-- 2b. 12 Anéis/Portais de Turbo espalhados por Osasco + Castello Branco (+R$ 12 + boost!)
 local TURBO_RINGS = {
 	{ pos = Vector3.new(-600, 6.5, 49.5), rotY = 90, name = "Turbo Km 18" },
 	{ pos = Vector3.new(-150, 6.5, 30.5), rotY = 90, name = "Turbo Bela Vista" },
@@ -241,6 +245,10 @@ local TURBO_RINGS = {
 	{ pos = Vector3.new(-420, 6.5, -240), rotY = 90, name = "Turbo Rondon" },
 	{ pos = Vector3.new(240, 6.5, 260), rotY = 90, name = "Turbo Santo Antônio" },
 	{ pos = Vector3.new(-340, 6.5, 440), rotY = 90, name = "Turbo Sul" },
+	{ pos = Vector3.new(-640, 6.5, -682), rotY = 90, name = "Turbo Castello Oeste" },
+	{ pos = Vector3.new(-120, 6.5, -718), rotY = 90, name = "Turbo Castello Centro" },
+	{ pos = Vector3.new(480, 6.5, -682), rotY = 90, name = "Turbo Castello Leste" },
+	{ pos = Vector3.new(210, 6.5, -960), rotY = 90, name = "Turbo Rochdale" },
 }
 local ringParts = {}
 local ringCooldowns = {}
@@ -278,10 +286,11 @@ for i, tr in ipairs(TURBO_RINGS) do
 	table.insert(ringParts, { part = portal, pos = tr.pos, name = tr.name })
 end
 
--- 2c. 2 Zonas Visuais de Drift Bonus (Praça da Prefeitura e frente do Shopping)
+-- 2c. 3 Zonas Visuais de Drift Bonus (Praça da Prefeitura, frente do Shopping e Atacadão Rocha)
 for i, dz in ipairs({
 	{ pos = Vector3.new(-60, 1.35, 108), name = "ZONA DRIFT: PREFEITURA (+R$ 15)" },
 	{ pos = Vector3.new(770, 1.35, 98), name = "ZONA DRIFT: SHOPPING (+R$ 15)" },
+	{ pos = Vector3.new(770, 1.35, -780), name = "ZONA DRIFT: ROCHA (+R$ 15)" },
 }) do
 	local zRing = Instance.new("Part")
 	zRing.Name = "ZonaDrift_" .. tostring(i)
