@@ -131,12 +131,18 @@ local function applySkinToCar(player, skinId)
 		return
 	end
 
-	for _, part in ipairs(car:GetChildren()) do
+	for _, part in ipairs(car:GetDescendants()) do
 		if part:IsA("BasePart") then
 			local role = part:GetAttribute("SkinRole")
 			if role == "Primary" then
 				part.Color = sk.primary
-				part.Material = sk.material
+				local sa = part:IsA("MeshPart") and part:FindFirstChildOfClass("SurfaceAppearance") or nil
+				if sa then
+					sa.Color = sk.primary
+				else
+					part.Material = sk.material
+					part.Reflectance = math.max(part.Reflectance, 0.25)
+				end
 			elseif role == "Accent" then
 				part.Color = sk.accent
 			elseif role == "Underglow" then
