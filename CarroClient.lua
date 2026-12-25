@@ -362,10 +362,12 @@ local function setBrakeLights(car, braking)
 	if not car then
 		return
 	end
-	local col = braking and Color3.fromRGB(255, 45, 45) or Color3.fromRGB(165, 25, 25)
+	local col = braking and Color3.fromRGB(255, 35, 35) or Color3.fromRGB(130, 22, 22)
+	local mat = braking and Enum.Material.Neon or Enum.Material.SmoothPlastic
 	for _, child in ipairs(car:GetChildren()) do
 		if child.Name == "Lanterna" and child:IsA("BasePart") then
 			child.Color = col
+			child.Material = mat
 		end
 	end
 end
