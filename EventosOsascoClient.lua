@@ -28,7 +28,7 @@ toggleBtn.BackgroundColor3 = Color3.fromRGB(32, 42, 60)
 toggleBtn.TextColor3 = Color3.fromRGB(255, 220, 75)
 toggleBtn.Font = Enum.Font.GothamBlack
 toggleBtn.TextScaled = true
-toggleBtn.Text = "🏆 DESAFIOS (0/8)"
+toggleBtn.Text = "🏆 DESAFIOS (0/12)"
 toggleBtn.Parent = gui
 local tCorner = Instance.new("UICorner")
 tCorner.CornerRadius = UDim.new(0, 10)
@@ -78,7 +78,7 @@ recordsBox.BackgroundColor3 = Color3.fromRGB(28, 36, 50)
 recordsBox.Font = Enum.Font.GothamBold
 recordsBox.TextColor3 = Color3.fromRGB(220, 232, 248)
 recordsBox.TextScaled = true
-recordsBox.Text = "📊 MEUS RECORDES\nCombo máx: x0 | Dogões: 0\nSaltos: 0 | Fugas: 0 | VIP: 0"
+recordsBox.Text = "📊 MEUS RECORDES\nCombo: x0 | Dogões: 0 | VIP: 0\nSaltos: 0 | Fugas: 0 | Anéis: 0"
 recordsBox.Parent = panel
 local recCorner = Instance.new("UICorner")
 recCorner.CornerRadius = UDim.new(0, 8)
@@ -161,12 +161,13 @@ local function renderChallenges(list, records)
 
 	if type(records) == "table" then
 		recordsBox.Text = string.format(
-			"📊 MEUS RECORDES\nCombo máx: x%d | Dogões: %d\nSaltos: %d | Fugas: %d | VIP: %d",
+			"📊 MEUS RECORDES\nCombo: x%d | Dogões: %d | VIP: %d\nSaltos: %d | Fugas: %d | Anéis: %d",
 			records.bestCombo or 0,
 			records.totalDogoes or 0,
+			records.totalVipRides or 0,
 			records.totalJumps or 0,
 			records.totalEscapes or 0,
-			records.totalVipRides or 0
+			records.totalRings or 0
 		)
 	end
 end
@@ -175,6 +176,7 @@ eventosEvent.OnClientEvent:Connect(function(data)
 	if data.kind == "Challenges" then
 		renderChallenges(data.list, data.records)
 		if data.toast then
+			OsascoConfig.PlaySFX("MoedaPickup", 0.45, 1.12)
 			showBanner(data.toast, Color3.fromRGB(115, 245, 150), 4.0)
 		end
 		if data.rushActive then
@@ -182,8 +184,14 @@ eventosEvent.OnClientEvent:Connect(function(data)
 			globalPill.Visible = true
 		end
 	elseif data.kind == "Banner" or data.kind == "RampLaunch" then
+		if data.kind == "Banner" then
+			OsascoConfig.PlaySFX("MoedaPickup", 0.42, 1.05)
+		end
 		showBanner(data.text, data.color, 2.6)
 	elseif data.kind == "Rush" or data.kind == "GlobalStatus" then
+		if data.active then
+			OsascoConfig.PlaySFX("TurboBoost", 0.4, 1.0)
+		end
 		showBanner(data.text, data.active and Color3.fromRGB(255, 195, 45) or Color3.fromRGB(190, 210, 235), 4.2)
 		if data.active and data.badge and data.badge ~= "" then
 			globalPill.Text = data.badge
