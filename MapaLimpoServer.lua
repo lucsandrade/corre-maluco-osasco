@@ -227,10 +227,38 @@ local function makePigeon(x, z, rotY)
 end
 
 -- Camadas verticais e faixas Z separadas para eliminar 100% do Z-fighting perto do trem/rio!
-makePart("Chao", Vector3.new(2800, 2, 1500), Vector3.new(70, -1.15, 40), Color3.fromRGB(92, 168, 92), Enum.Material.SmoothPlastic, nil, true)
+local NORTH_BRIDGE_XS = { -480, 80, 1180 }
+local function isNearNorthBridge(x, margin)
+	local m = margin or 42
+	for _, bx in ipairs(NORTH_BRIDGE_XS) do
+		if math.abs(x - bx) < m then
+			return true
+		end
+	end
+	return false
+end
+
+makePart("Chao", Vector3.new(2800, 2, 2000), Vector3.new(70, -1.15, -340), Color3.fromRGB(92, 168, 92), Enum.Material.SmoothPlastic, nil, true)
 makePart("RioTiete", Vector3.new(2800, 0.8, 126), Vector3.new(70, -0.35, -527), Color3.fromRGB(52, 132, 185), Enum.Material.Glass, nil, false)
 makePart("MargemRio", Vector3.new(2800, 1.5, 38), Vector3.new(70, 0.45, -445), Color3.fromRGB(88, 168, 96), Enum.Material.Grass, nil, true)
-makePart("MuretaMarginal", Vector3.new(2800, 3.2, 2.2), Vector3.new(70, 2.4, -426.5), Color3.fromRGB(180, 184, 190), Enum.Material.Concrete, nil, true)
+makePart("MargemRioNorte", Vector3.new(2800, 1.5, 70), Vector3.new(70, 0.45, -625), Color3.fromRGB(88, 168, 96), Enum.Material.Grass, nil, true)
+
+-- Muretas ribeirinhas segmentadas (vão livre de 44 studs nos 3 viadutos Norte: X = -480, 80, 1180)
+local function makeRiversideWall(name, zPos)
+	local spans = {
+		{ -1172, -502 },
+		{ -458, 58 },
+		{ 102, 1158 },
+		{ 1202, 1312 },
+	}
+	for _, sp in ipairs(spans) do
+		local w = sp[2] - sp[1]
+		local cx = (sp[1] + sp[2]) / 2
+		makePart(name, Vector3.new(w, 3.2, 2.2), Vector3.new(cx, 2.4, zPos), Color3.fromRGB(180, 184, 190), Enum.Material.Concrete, nil, true)
+	end
+end
+makeRiversideWall("MuretaMarginal", -426.5)
+makeRiversideWall("MuretaMarginalNorte", -594)
 
 -- Barreiras físicas e visuais nas 4 bordas do mapa (segmentadas < 1800 studs para nunca sofrer corte em 2048!)
 local function makeInvisibleBox(name, size, pos)
@@ -255,18 +283,21 @@ local function makeInvisibleBox(name, size, pos)
 		end
 	end
 end
-makeInvisibleBox("ChaoSeguranca", Vector3.new(3600, 4, 2400), Vector3.new(70, -5, 40))
+makeInvisibleBox("ChaoSeguranca", Vector3.new(3600, 4, 2800), Vector3.new(70, -5, -340))
 local function makeMapBorder(name, curbSize, curbPos, wallSize, wallPos)
 	makePart("MuretaBorda_" .. name, curbSize, curbPos, Color3.fromRGB(182, 186, 194), Enum.Material.Concrete, nil, true)
 	makeInvisibleBox("BarreiraBorda_" .. name, wallSize, wallPos)
 end
-makeMapBorder("Oeste", Vector3.new(6, 3.2, 940), Vector3.new(-1175, 2.2, 37), Vector3.new(40, 140, 1020), Vector3.new(-1195, 70, 37))
-makeMapBorder("Leste", Vector3.new(6, 3.2, 940), Vector3.new(1315, 2.2, 37), Vector3.new(40, 140, 1020), Vector3.new(1335, 70, 37))
+makeMapBorder("Oeste", Vector3.new(6, 3.2, 1726), Vector3.new(-1175, 2.2, -360), Vector3.new(40, 140, 1820), Vector3.new(-1195, 70, -360))
+makeMapBorder("Leste", Vector3.new(6, 3.2, 1726), Vector3.new(1315, 2.2, -360), Vector3.new(40, 140, 1820), Vector3.new(1335, 70, -360))
 makeMapBorder("Sul", Vector3.new(2500, 3.2, 6), Vector3.new(70, 2.2, 500), Vector3.new(2600, 140, 40), Vector3.new(70, 70, 520))
-makeInvisibleBox("BarreiraBorda_Norte", Vector3.new(2600, 140, 40), Vector3.new(70, 70, -446.5))
+makeMapBorder("Norte", Vector3.new(2500, 3.2, 6), Vector3.new(70, 2.2, -1220), Vector3.new(2600, 140, 40), Vector3.new(70, 70, -1240))
 
 for x = -1160, 1260, 220 do
-	makeTree(x, -445, 1.25)
+	if not isNearNorthBridge(x, 42) then
+		makeTree(x, -445, 1.25)
+		makeTree(x, -625, 1.25)
+	end
 end
 
 makePart("LinhaTrem", Vector3.new(2800, 1.0, 28), Vector3.new(70, 0.55, -380), Color3.fromRGB(108, 102, 96), Enum.Material.Concrete, nil, true)
@@ -310,6 +341,9 @@ task.spawn(function()
 end)
 
 local horizontalRoads = {
+	{ z = -1180, width = 34 },
+	{ z = -960, width = 44 },
+	{ z = -700, width = 64, isCastelo = true },
 	{ z = -240, width = 36 },
 	{ z = 40, width = 56, isAutonomistas = true },
 	{ z = 260, width = 36 },
@@ -329,7 +363,11 @@ for _, r in ipairs(horizontalRoads) do
 	makePart("Calcada", Vector3.new(roadLenX, 0.7, sideW), Vector3.new(roadCenterX, 0.35, r.z), Color3.fromRGB(205, 204, 198), Enum.Material.Concrete, nil, true)
 	makePart("Rua", Vector3.new(roadLenX, 0.9, r.width), Vector3.new(roadCenterX, 0.45, r.z), Color3.fromRGB(44, 46, 52), Enum.Material.Asphalt, nil, true)
 	for x = roadMinX + 30, roadMaxX - 30, 56 do
-		if r.isAutonomistas then
+		if r.isCastelo then
+			for _, fz in ipairs({ -21, -10.5, 10.5, 21 }) do
+				makePart("FaixaCastelo", Vector3.new(24, 0.22, 1.2), Vector3.new(x, 0.98, r.z + fz), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false)
+			end
+		elseif r.isAutonomistas then
 			makePart("Faixa", Vector3.new(22, 0.22, 1.2), Vector3.new(x, 0.98, r.z - 14), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false)
 			makePart("Faixa", Vector3.new(22, 0.22, 1.2), Vector3.new(x, 0.98, r.z + 14), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false)
 		else
@@ -339,13 +377,36 @@ for _, r in ipairs(horizontalRoads) do
 	if r.isAutonomistas then
 		makePart("FaixaOnibusNorte", Vector3.new(roadLenX, 0.14, 1.0), Vector3.new(roadCenterX, 0.96, r.z - 22.5), Color3.fromRGB(210, 65, 55), Enum.Material.SmoothPlastic, nil, false)
 		makePart("FaixaOnibusSul", Vector3.new(roadLenX, 0.14, 1.0), Vector3.new(roadCenterX, 0.96, r.z + 22.5), Color3.fromRGB(210, 65, 55), Enum.Material.SmoothPlastic, nil, false)
+	elseif r.isCastelo then
+		-- Divisória central New Jersey entre cruzamentos + iluminação rodoviária
+		for i = 1, #verticalXs - 1 do
+			local x1 = verticalXs[i] + 24
+			local x2 = verticalXs[i + 1] - 24
+			local len = x2 - x1
+			if len > 30 then
+				local midX = (x1 + x2) / 2
+				makePart("NewJerseyCastelo", Vector3.new(len, 2.4, 2.6), Vector3.new(midX, 2.1, r.z), Color3.fromRGB(190, 194, 200), Enum.Material.Concrete, nil, true)
+				makeStreetLight(midX, r.z, i % 2 == 1)
+			end
+		end
 	end
 end
+
+local znRoadMinZ, znRoadMaxZ = -1197, -658
+local znRoadLenZ = znRoadMaxZ - znRoadMinZ
+local znRoadCenterZ = (znRoadMinZ + znRoadMaxZ) / 2
 
 for _, x in ipairs(verticalXs) do
 	makePart("Calcada", Vector3.new(52, 0.7, roadLenZ), Vector3.new(x, 0.35, roadCenterZ), Color3.fromRGB(205, 204, 198), Enum.Material.Concrete, nil, true)
 	makePart("Rua", Vector3.new(34, 0.9, roadLenZ), Vector3.new(x, 0.45, roadCenterZ), Color3.fromRGB(44, 46, 52), Enum.Material.Asphalt, nil, true)
 	for z = roadMinZ + 30, roadMaxZ - 30, 56 do
+		makePart("Faixa", Vector3.new(1.5, 0.22, 20), Vector3.new(x, 0.98, z), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false)
+	end
+
+	-- Extensão vertical na Zona Norte (Castello Branco <-> Marginal Norte)
+	makePart("Calcada", Vector3.new(52, 0.7, znRoadLenZ), Vector3.new(x, 0.35, znRoadCenterZ), Color3.fromRGB(205, 204, 198), Enum.Material.Concrete, nil, true)
+	makePart("Rua", Vector3.new(34, 0.9, znRoadLenZ), Vector3.new(x, 0.45, znRoadCenterZ), Color3.fromRGB(44, 46, 52), Enum.Material.Asphalt, nil, true)
+	for z = znRoadMinZ + 30, znRoadMaxZ - 30, 56 do
 		makePart("Faixa", Vector3.new(1.5, 0.22, 20), Vector3.new(x, 0.98, z), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false)
 	end
 end
@@ -400,6 +461,10 @@ local rowDefs = {
 	{ z1 = 79, z2 = 232 },
 	{ z1 = 288, z2 = 413 },
 }
+local znRowDefs = {
+	{ z1 = -929, z2 = -740 },
+	{ z1 = -1155, z2 = -991 },
+}
 for _, c in ipairs(colDefs) do
 	local cx = (c.x1 + c.x2) / 2
 	local sx = c.x2 - c.x1
@@ -408,6 +473,14 @@ for _, c in ipairs(colDefs) do
 		local sz = r.z2 - r.z1
 		-- Evita Z-fighting com o piso dedicado CalcadaoBase (quarteirão 6,2)
 		if not (math.abs(cx - 480) < 10 and math.abs(cz - 155.5) < 10) then
+			makePart("BaseQuarteirao", Vector3.new(sx, 1.0, sz), Vector3.new(cx, 0.5, cz), Color3.fromRGB(190, 196, 182), Enum.Material.Concrete, nil, true)
+		end
+	end
+	for _, r in ipairs(znRowDefs) do
+		local cz = (r.z1 + r.z2) / 2
+		local sz = r.z2 - r.z1
+		-- Pula o bloco do Parque do Bonfim para evitar Z-fighting com o gramado
+		if not (math.abs(cx - (-340)) < 10 and math.abs(cz - (-834.5)) < 10) then
 			makePart("BaseQuarteirao", Vector3.new(sx, 1.0, sz), Vector3.new(cx, 0.5, cz), Color3.fromRGB(190, 196, 182), Enum.Material.Concrete, nil, true)
 		end
 	end
@@ -741,6 +814,149 @@ gantrySign(920, 105, 21, 18, "VILA YARA • SHOPPING", Color3.fromRGB(185, 65, 5
 gantrySign(-340, 40, 32, 20, "AV. DOS AUTONOMISTAS", Color3.fromRGB(42, 52, 72), 90)
 gantrySign(480, 40, 32, 20, "AV. DOS AUTONOMISTAS", Color3.fromRGB(42, 52, 72), 90)
 
+-- ============================================================
+-- V5: 3 VIADUTOS NORTE (SOBRE TREM CPTM E RIO TIETÊ) + CASTELLO BRANCO + ZONA NORTE
+-- ============================================================
+local function makeNorthBridge(bx, titleText)
+	local nbDeckY = 16.8
+	local nbThick = 2.4
+	local nbTopY = nbDeckY + nbThick / 2 -- 18.0 (vão livre de 3.65 studs acima do trem!)
+	local nbZ = -470
+	local nbLen = 230 -- cobre Z ∈ [-585, -355]
+
+	makePart("TabuleiroViaduto", Vector3.new(34, nbThick, nbLen), Vector3.new(bx, nbDeckY, nbZ), Color3.fromRGB(92, 98, 106), Enum.Material.Concrete, nil, true)
+	makePart("FaixaViaduto", Vector3.new(1.5, 0.2, nbLen - 4), Vector3.new(bx, nbTopY + 0.08, nbZ), Color3.fromRGB(255, 225, 90), Enum.Material.SmoothPlastic, nil, false)
+	for _, side in ipairs({ -1, 1 }) do
+		makePart("GuardaCorpoViaduto", Vector3.new(1.4, 3.0, nbLen), Vector3.new(bx + side * 16.3, nbTopY + 1.5, nbZ), Color3.fromRGB(215, 220, 226), Enum.Material.Concrete, nil, true)
+	end
+	for _, pz in ipairs({ -355, -445, -585 }) do
+		for _, side in ipairs({ -1, 1 }) do
+			makePart("PilarViaduto", Vector3.new(3.8, nbDeckY, 3.8), Vector3.new(bx + side * 14.2, nbDeckY / 2, pz), Color3.fromRGB(145, 150, 158), Enum.Material.Concrete, nil, true)
+		end
+	end
+
+	local function makeNbRamp(zGround, zDeck)
+		local pLow = Vector3.new(bx, 0.9, zGround)
+		local pHigh = Vector3.new(bx, nbTopY, zDeck)
+		local mid = (pLow + pHigh) / 2
+		local len = (pHigh - pLow).Magnitude
+		local cf = CFrame.lookAt(mid, pHigh)
+		local rampThick = 2.0
+
+		local ramp = Instance.new("Part")
+		ramp.Name = "RampaViaduto"
+		ramp.Size = Vector3.new(34, rampThick, len + 1.6)
+		ramp.CFrame = cf * CFrame.new(0, -rampThick / 2, 0)
+		ramp.Color = Color3.fromRGB(92, 98, 106)
+		ramp.Material = Enum.Material.Concrete
+		ramp.Anchored = true
+		ramp.CanCollide = true
+		ramp.CanQuery = true
+		ramp.CanTouch = true
+		ramp.TopSurface = Enum.SurfaceType.Smooth
+		ramp.BottomSurface = Enum.SurfaceType.Smooth
+		ramp.Parent = folder
+
+		local stripe = Instance.new("Part")
+		stripe.Name = "FaixaRampaViaduto"
+		stripe.Size = Vector3.new(1.5, 0.16, len - 2)
+		stripe.CFrame = cf * CFrame.new(0, 0.08, 0)
+		stripe.Color = Color3.fromRGB(255, 225, 90)
+		stripe.Material = Enum.Material.SmoothPlastic
+		stripe.Anchored = true
+		stripe.CanCollide = false
+		stripe.CanQuery = false
+		stripe.CanTouch = false
+		stripe.Parent = folder
+
+		for _, side in ipairs({ -1, 1 }) do
+			local wall = Instance.new("Part")
+			wall.Name = "GuardaCorpoRampaViaduto"
+			wall.Size = Vector3.new(1.4, 2.8, len + 0.8)
+			wall.CFrame = cf * CFrame.new(side * 16.3, 1.4, 0)
+			wall.Color = Color3.fromRGB(215, 220, 226)
+			wall.Material = Enum.Material.Concrete
+			wall.Anchored = true
+			wall.CanCollide = true
+			wall.CanQuery = true
+			wall.CanTouch = true
+			wall.Parent = folder
+		end
+	end
+
+	makeNbRamp(-280, -355)
+	makeNbRamp(-660, -585)
+	gantrySign(bx, nbZ, 18, nbTopY + 14, titleText, Color3.fromRGB(28, 125, 68))
+end
+
+makeNorthBridge(-480, "VIADUTO KM 18 • CASTELLO BRANCO")
+makeNorthBridge(80, "VIADUTO CENTRAL • BONFIM / CASTELLO")
+makeNorthBridge(1180, "VIADUTO VILA YARA • CASTELLO BRANCO")
+
+-- Pórtico Pedágio / Sem Parar elevado na Rod. Castello Branco (pistas 100% livres embaixo!)
+do
+	local px, pz = 340, -700
+	local roof = makePart("CoberturaPedagio", Vector3.new(18, 3.2, 76), Vector3.new(px, 21, pz), Color3.fromRGB(28, 125, 68), Enum.Material.Metal, nil, false)
+	for _, sz in ipairs({ -35, 35 }) do
+		makePart("PilarPedagio", Vector3.new(3.2, 21, 3.2), Vector3.new(px, 10.5, pz + sz), Color3.fromRGB(190, 196, 206), Enum.Material.Concrete, nil, true)
+	end
+	local tollSign = makePart("PlacaPedagio", Vector3.new(1.2, 5.2, 66), Vector3.new(px - 9.2, 21.5, pz), Color3.fromRGB(22, 95, 52), Enum.Material.SmoothPlastic, nil, false)
+	addSignFace(tollSign, Enum.NormalId.Left, "ROD. CASTELLO BRANCO • SP-280 • SEM PARAR")
+	addSignFace(tollSign, Enum.NormalId.Right, "ROD. CASTELLO BRANCO • SP-280 • SEM PARAR")
+	local tollSignBack = makePart("PlacaPedagioLeste", Vector3.new(1.2, 5.2, 66), Vector3.new(px + 9.2, 21.5, pz), Color3.fromRGB(22, 95, 52), Enum.Material.SmoothPlastic, nil, false)
+	addSignFace(tollSignBack, Enum.NormalId.Right, "ROD. CASTELLO BRANCO • SP-280 • SEM PARAR")
+	addSignFace(tollSignBack, Enum.NormalId.Left, "ROD. CASTELLO BRANCO • SP-280 • SEM PARAR")
+	local _ = roof
+end
+
+gantrySign(-620, -700, 36, 20, "CASTELLO BRANCO • VIA EXPRESSA", Color3.fromRGB(28, 125, 68), 90)
+gantrySign(820, -700, 36, 20, "CASTELLO BRANCO • VIA EXPRESSA", Color3.fromRGB(28, 125, 68), 90)
+sideSign(-480, -748, "ZONA NORTE • BONFIM", 0, Color3.fromRGB(28, 125, 68), 52)
+sideSign(80, -922, "ROCHDALE • ARENA", 0, Color3.fromRGB(45, 115, 220), 50)
+sideSign(770, -748, "ROCHA • ATACADÃO", 0, Color3.fromRGB(225, 115, 38), 50)
+
+-- Parque do Bonfim (col 3, ZN row 1: X = -340, Z = -834.5)
+makePart("GramadoBonfim", Vector3.new(210, 1.2, 176), Vector3.new(-340, 0.7, -834.5), Color3.fromRGB(72, 172, 82), Enum.Material.Grass, nil, true)
+makePart("LagoBonfim", Vector3.new(76, 0.5, 46), Vector3.new(-355, 1.15, -840), Color3.fromRGB(68, 172, 224), Enum.Material.Glass, nil, false)
+makePart("PistaBonfim", Vector3.new(190, 0.3, 10), Vector3.new(-340, 1.35, -775), Color3.fromRGB(215, 200, 175), Enum.Material.Concrete, nil, false)
+makePart("PistaBonfimNorte", Vector3.new(190, 0.3, 10), Vector3.new(-340, 1.35, -895), Color3.fromRGB(215, 200, 175), Enum.Material.Concrete, nil, false)
+sideSign(-340, -746, "PARQUE DO BONFIM • ZONA NORTE", 0, Color3.fromRGB(48, 155, 82), 56)
+for _, tx in ipairs({ -425, -395, -285, -255 }) do
+	makeTree(tx, -762, 1.1)
+	makeTree(tx, -906, 1.15)
+end
+
+-- Arena Osasco / Rochdale (col 5, ZN row 2: X = 210, Z = -1073)
+do
+	local ax, az = 210, -1073
+	makePart("ArenaGramado", Vector3.new(146, 0.6, 108), Vector3.new(ax, 1.15, az), Color3.fromRGB(62, 168, 72), Enum.Material.Grass, nil, true)
+	makePart("ArenaLinhaMeio", Vector3.new(1.5, 0.14, 100), Vector3.new(ax, 1.48, az), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false)
+	makePart("ArenaArquibNorte", Vector3.new(166, 18, 18), Vector3.new(ax, 9.8, az - 62), Color3.fromRGB(215, 220, 228), Enum.Material.Concrete, nil, true)
+	makePart("ArenaArquibSul", Vector3.new(166, 18, 18), Vector3.new(ax, 9.8, az + 62), Color3.fromRGB(215, 220, 228), Enum.Material.Concrete, nil, true)
+	makePart("ArenaArquibOeste", Vector3.new(18, 18, 106), Vector3.new(ax - 80, 9.8, az), Color3.fromRGB(28, 72, 155), Enum.Material.Concrete, nil, true)
+	makePart("ArenaArquibLeste", Vector3.new(18, 18, 106), Vector3.new(ax + 80, 9.8, az), Color3.fromRGB(28, 72, 155), Enum.Material.Concrete, nil, true)
+	for _, cx in ipairs({ -84, 84 }) do
+		for _, cz in ipairs({ -64, 64 }) do
+			makePart("TorreRefletor", Vector3.new(2.2, 34, 2.2), Vector3.new(ax + cx, 18, az + cz), Color3.fromRGB(95, 102, 114), Enum.Material.Metal, nil, false)
+			makePart("RefletorArena", Vector3.new(9, 4.5, 2.2), Vector3.new(ax + cx, 35, az + cz), Color3.fromRGB(255, 248, 220), Enum.Material.Neon, nil, false)
+		end
+	end
+	local arenaSign = makePart("PlacaArena", Vector3.new(66, 5.5, 1.2), Vector3.new(ax, 19.5, az + 71.5), Color3.fromRGB(28, 72, 155), Enum.Material.SmoothPlastic, nil, false)
+	addSignFace(arenaSign, Enum.NormalId.Front, "ARENA OSASCO • ROCHDALE")
+	addSignFace(arenaSign, Enum.NormalId.Back, "ARENA OSASCO • ROCHDALE")
+end
+
+-- Atacadão da Zona Norte / Rocha (col 7, ZN row 1: galpão recuado p/ deixar estacionamento p/ Zona de Drift!)
+do
+	local rx, rz = 770, -860
+	makePart("AtacadaoCorpo", Vector3.new(185, 26, 92), Vector3.new(rx, 14, rz), Color3.fromRGB(238, 240, 244), Enum.Material.Concrete, nil, true)
+	makePart("AtacadaoFaixa", Vector3.new(187, 4.5, 94), Vector3.new(rx, 25, rz), Color3.fromRGB(235, 125, 32), Enum.Material.Metal, nil, false)
+	makePart("AtacadaoMarquise", Vector3.new(150, 1.8, 12), Vector3.new(rx, 9.5, rz + 51), Color3.fromRGB(38, 148, 78), Enum.Material.Metal, nil, false)
+	local rSign = makePart("LetreiroAtacadao", Vector3.new(108, 6.2, 1.2), Vector3.new(rx, 18, rz + 46.8), Color3.fromRGB(235, 118, 28), Enum.Material.SmoothPlastic, nil, false)
+	addSignFace(rSign, Enum.NormalId.Back, "ATACADÃO DA ZONA NORTE • ROCHA")
+	addSignFace(rSign, Enum.NormalId.Front, "ATACADÃO DA ZONA NORTE • ROCHA")
+end
+
 local spawn = Instance.new("SpawnLocation")
 spawn.Name = "SpawnKm18"
 spawn.Size = Vector3.new(14, 1, 14)
@@ -753,4 +969,4 @@ spawn.CanCollide = true
 spawn.Neutral = true
 spawn.Parent = folder
 
-print("Corre Maluco: mapa 2x de Osasco pronto")
+print("Corre Maluco V5: mapa expandido (Castello Branco + Zona Norte) pronto")
