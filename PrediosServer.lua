@@ -37,29 +37,6 @@ local specialBlocks = {
 	["7,2"] = "Shopping",
 }
 
-local calcadaoCF = CFrame.new(395, 0.75, 110) * CFrame.Angles(0, math.rad(-18), 0)
-local CALCADAO_HALF_X = 0
-local CALCADAO_HALF_Z = 146
-
-local function overlapsCalcadao(cx, cz, sx, sz)
-	local hx = sx / 2 + 5
-	local hz = sz / 2 + 5
-	local pts = {
-		Vector3.new(cx, 0.75, cz),
-		Vector3.new(cx - hx, 0.75, cz - hz),
-		Vector3.new(cx + hx, 0.75, cz - hz),
-		Vector3.new(cx - hx, 0.75, cz + hz),
-		Vector3.new(cx + hx, 0.75, cz + hz),
-	}
-	for _, pt in ipairs(pts) do
-		local loc = calcadaoCF:PointToObjectSpace(pt)
-		if math.abs(loc.X) < CALCADAO_HALF_X and math.abs(loc.Z) < CALCADAO_HALF_Z then
-			return true
-		end
-	end
-	return false
-end
-
 local function makePart(name, size, pos, color, material, canCollide)
 	local p = Instance.new("Part")
 	p.Name = name
@@ -69,6 +46,8 @@ local function makePart(name, size, pos, color, material, canCollide)
 	p.Material = material or Enum.Material.SmoothPlastic
 	p.Anchored = true
 	p.CanCollide = canCollide == true
+	p.CanQuery = (canCollide == true)
+	p.CanTouch = (canCollide == true)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = folder
@@ -186,6 +165,8 @@ local function buildBuilding(cx, cz, sx, sz, floors, frontDirZ)
 	awning.Material = Enum.Material.SmoothPlastic
 	awning.Anchored = true
 	awning.CanCollide = false
+	awning.CanQuery = false
+	awning.CanTouch = false
 	awning.TopSurface = Enum.SurfaceType.Smooth
 	awning.BottomSurface = Enum.SurfaceType.Smooth
 	awning.Parent = folder
@@ -254,14 +235,10 @@ for _, col in ipairs(colDefs) do
 				local w = (availW - gapX * (colsCount - 1)) / colsCount
 				for i = 0, colsCount - 1 do
 					local cx = col.x1 + w / 2 + i * (w + gapX)
-					if not overlapsCalcadao(cx, frontCz, w, frontD) then
-						buildBuilding(cx, frontCz, w, frontD - rng:NextInteger(0, 8), pickFloors(col.district, row.id), row.frontZ)
-						buildingCount += 1
-					end
-					if not overlapsCalcadao(cx, backCz, w, backD) then
-						buildBuilding(cx, backCz, w, backD - rng:NextInteger(0, 8), pickFloors(col.district, 3), -row.frontZ)
-						buildingCount += 1
-					end
+					buildBuilding(cx, frontCz, w, frontD - rng:NextInteger(0, 8), pickFloors(col.district, row.id), row.frontZ)
+					buildingCount += 1
+					buildBuilding(cx, backCz, w, backD - rng:NextInteger(0, 8), pickFloors(col.district, 3), -row.frontZ)
+					buildingCount += 1
 				end
 			else
 				local colsCount = 3
@@ -269,10 +246,8 @@ for _, col in ipairs(colDefs) do
 				for i = 0, colsCount - 1 do
 					local cx = col.x1 + w / 2 + i * (w + gapX)
 					local d = availD - rng:NextInteger(4, 12)
-					if not overlapsCalcadao(cx, cz, w, d) then
-						buildBuilding(cx, cz, w, d, pickFloors(col.district, row.id), row.frontZ)
-						buildingCount += 1
-					end
+					buildBuilding(cx, cz, w, d, pickFloors(col.district, row.id), row.frontZ)
+					buildingCount += 1
 				end
 			end
 		elseif special == "Prefeitura" then
