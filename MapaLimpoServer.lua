@@ -1051,12 +1051,12 @@ makeNorthBridge(-480, "VIADUTO KM 18 • CASTELLO BRANCO")
 makeNorthBridge(80, "VIADUTO CENTRAL • BONFIM / CASTELLO")
 makeNorthBridge(1180, "VIADUTO VILA YARA • CASTELLO BRANCO")
 
--- Alças Curvas da Rodovia Castello Branco (Trevo de Osasco em Km 18 e Central!)
+-- Alças Curvas da Rodovia Castello Branco (Trevo de Osasco em Km 18 e Central — abertas sem muro!)
 local function makeCasteloInterchange(bx)
 	for _, side in ipairs({ -1, 1 }) do
-		local p0 = Vector3.new(bx + side * 14, 0.46, -648)
-		local pCtrl = Vector3.new(bx + side * 26, 0.46, -678)
-		local p1 = Vector3.new(bx + side * 96, 0.46, -680)
+		local p0 = Vector3.new(bx + side * 15, 0.46, -650)
+		local pCtrl = Vector3.new(bx + side * 30, 0.46, -670)
+		local p1 = Vector3.new(bx + side * 88, 0.46, -672)
 		local segs = 8
 		for i = 0, segs - 1 do
 			local tA = i / segs
@@ -1070,11 +1070,9 @@ local function makeCasteloInterchange(bx)
 			seg.CFrame = cf
 			local dash = makePart("FaixaAlca", Vector3.new(1.0, 0.16, len * 0.6), Vector3.zero, Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false)
 			dash.CFrame = cf * CFrame.new(0, 0.48, 0)
-			local outer = makePart("GuardaAlca", Vector3.new(1.2, 2.0, len), Vector3.zero, Color3.fromRGB(190, 194, 200), Enum.Material.Concrete, nil, true)
-			outer.CFrame = cf * CFrame.new(-side * 9.4, 1.0, 0)
 		end
-		local island = makePart("IlhaTrevo", Vector3.new(28, 0.45, 16), Vector3.new(bx + side * 38, 0.85, -654), Color3.fromRGB(84, 152, 78), Enum.Material.LeafyGrass, nil, false)
-		island.CFrame = CFrame.new(bx + side * 38, 0.85, -654) * CFrame.Angles(0, math.rad(side * 18), 0)
+		local island = makePart("IlhaTrevo", Vector3.new(18, 0.35, 10), Vector3.new(bx + side * 42, 0.72, -644), Color3.fromRGB(84, 152, 78), Enum.Material.LeafyGrass, nil, false)
+		island.CFrame = CFrame.new(bx + side * 42, 0.72, -644) * CFrame.Angles(0, math.rad(side * 18), 0)
 	end
 end
 makeCasteloInterchange(-480)
