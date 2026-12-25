@@ -384,7 +384,7 @@ local function isSpotClear(x, z, halfSize)
 	}
 	for _, road in ipairs(OsascoConfig.ROADS) do
 		local pts = road.points
-		local minClear = road.width * 0.5 + 8.0
+		local minClear = road.width * 0.5 + 12.5
 		for i = 1, #pts - 1 do
 			local ax, az, bx, bz = pts[i][1], pts[i][2], pts[i + 1][1], pts[i + 1][2]
 			for _, tp in ipairs(testPts) do
