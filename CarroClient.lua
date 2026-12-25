@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
 local OsascoConfig = require(ReplicatedStorage:WaitForChild("OsascoConfig"))
+local LIMITS = OsascoConfig.MAP_LIMITS
 
 local function createLoopSound(name, key)
 	local old = SoundService:FindFirstChild(name)
@@ -435,6 +436,23 @@ RunService.Heartbeat:Connect(function(dt)
 	local look = cf.LookVector
 	local right = cf.RightVector
 	local up = cf.UpVector
+	local pos = cf.Position
+	local hitBorder = false
+
+	-- Proteção anti-queda instantânea no cliente (evita tunneling no celular em FPS baixo!)
+	if LIMITS and (pos.X < LIMITS.minX - 2 or pos.X > LIMITS.maxX + 2 or pos.Z < LIMITS.minZ - 2 or pos.Z > LIMITS.maxZ + 2 or pos.Y < -2) then
+		local safeX = math.clamp(pos.X, LIMITS.minX + 18, LIMITS.maxX - 18)
+		local safeZ = math.clamp(pos.Z, LIMITS.minZ + 18, LIMITS.maxZ - 18)
+		local flatLook = Vector3.new(look.X, 0, look.Z)
+		if flatLook.Magnitude < 0.05 then flatLook = Vector3.new(0, 0, -1) end
+		local safePos = Vector3.new(safeX, 4.8, safeZ)
+		currentChassis.AssemblyLinearVelocity = Vector3.zero
+		currentChassis.AssemblyAngularVelocity = Vector3.zero
+		currentCar:PivotTo(CFrame.lookAt(safePos, safePos + flatLook.Unit))
+		statusLabel.Text = "🚧 LIMITE DE OSASCO!"
+		statusLabel.TextColor3 = Color3.fromRGB(255, 195, 70)
+		return
+	end
 
 	-- Raycast alinhado ao eixo do veículo (-up) com fallback vertical (melhor contato na Ponte Metálica!)
 	rayParams.FilterDescendantsInstances = { currentCar, player.Character }
@@ -532,6 +550,16 @@ RunService.Heartbeat:Connect(function(dt)
 		else
 			newVel = Vector3.new(newVel.X, math.min(newVel.Y, 18), newVel.Z)
 		end
+		if LIMITS then
+			local vx, vy, vz = newVel.X, newVel.Y, newVel.Z
+			if pos.X <= LIMITS.minX + 6 and vx < 0 then vx = 18; hitBorder = true end
+			if pos.X >= LIMITS.maxX - 6 and vx > 0 then vx = -18; hitBorder = true end
+			if pos.Z <= LIMITS.minZ + 6 and vz < 0 then vz = 18; hitBorder = true end
+			if pos.Z >= LIMITS.maxZ - 6 and vz > 0 then vz = -18; hitBorder = true end
+			if hitBorder then
+				newVel = Vector3.new(vx, vy, vz)
+			end
+		end
 		currentChassis.AssemblyLinearVelocity = newVel
 
 		-- Curva responsiva em baixa velocidade e mais firme em alta velocidade
@@ -552,6 +580,16 @@ RunService.Heartbeat:Connect(function(dt)
 
 		currentChassis.AssemblyAngularVelocity = Vector3.new(0, yawVel, 0) + look * selfRight + right * pitchCorrection
 	else
+		if LIMITS then
+			local vx, vy, vz = vel.X, vel.Y, vel.Z
+			if pos.X <= LIMITS.minX + 6 and vx < 0 then vx = 18; hitBorder = true end
+			if pos.X >= LIMITS.maxX - 6 and vx > 0 then vx = -18; hitBorder = true end
+			if pos.Z <= LIMITS.minZ + 6 and vz < 0 then vz = 18; hitBorder = true end
+			if pos.Z >= LIMITS.maxZ - 6 and vz > 0 then vz = -18; hitBorder = true end
+			if hitBorder then
+				currentChassis.AssemblyLinearVelocity = Vector3.new(vx, vy, vz)
+			end
+		end
 		local rollError = right.Y
 		local pitchError = -look.Y * 4
 		currentChassis.AssemblyAngularVelocity = Vector3.new(0, currentChassis.AssemblyAngularVelocity.Y * 0.96, 0)
@@ -619,7 +657,10 @@ RunService.Heartbeat:Connect(function(dt)
 		carEvent:FireServer("HighSpeed")
 	end
 	speedLabel.Text = tostring(kmh) .. " KM/H"
-	if boostTimer > 0 then
+	if hitBorder then
+		statusLabel.Text = "🚧 LIMITE DE OSASCO!"
+		statusLabel.TextColor3 = Color3.fromRGB(255, 195, 70)
+	elseif boostTimer > 0 then
 		statusLabel.Text = "🔥 TURBO ATIVO!"
 		statusLabel.TextColor3 = Color3.fromRGB(95, 240, 140)
 	elseif not grounded then
