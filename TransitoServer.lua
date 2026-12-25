@@ -1,21 +1,24 @@
--- Corre Maluco Osasco V4 — Trânsito Otimizado de Carros e Ônibus (sem ghosting entre veículos)
+-- Corre Maluco Osasco V7 — Trânsito Orgânico Seguindo as Curvas Reais (Polyline Waypoints)
 -- Colar em: ServerScriptService > Script (nome sugerido: TransitoServer)
 
 local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local OsascoConfig = require(ReplicatedStorage:WaitForChild("OsascoConfig"))
 
 local FOLDER_NAME = "TransitoOsasco"
 local oldFolder = Workspace:FindFirstChild(FOLDER_NAME)
 if oldFolder then
 	oldFolder:Destroy()
 end
-
 local trafficFolder = Instance.new("Folder")
 trafficFolder.Name = FOLDER_NAME
 trafficFolder.Parent = Workspace
 
-local MIN_X = -1140
-local MAX_X = 1280
-local SPAN_X = MAX_X - MIN_X
+local roadById = {}
+for _, r in ipairs(OsascoConfig.ROADS) do
+	roadById[r.id] = r
+end
 
 local function makePart(parent, name, size, relCF, rootCF, color, material, canCollide, shape)
 	local p = Instance.new("Part")
@@ -44,7 +47,6 @@ local function addBusSign(board, face, text)
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 22
 	gui.Parent = board
-
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(0.95, 0.85)
 	lbl.Position = UDim2.fromScale(0.025, 0.075)
@@ -56,206 +58,158 @@ local function addBusSign(board, face, text)
 	lbl.Parent = gui
 end
 
-local function createTrafficCar(index, startPos, dirX, color)
+local function createTrafficCar(index, color)
 	local model = Instance.new("Model")
 	model.Name = "CarroTransito_" .. tostring(index)
 	model.Parent = trafficFolder
-
-	local yaw = dirX > 0 and math.rad(-90) or math.rad(90)
-	local rootCF = CFrame.new(startPos) * CFrame.Angles(0, yaw, 0)
-
-	local body = makePart(model, "Corpo", Vector3.new(6.8, 2.1, 13.0), CFrame.new(0, 0, 0), rootCF, color, Enum.Material.SmoothPlastic, true)
+	local rootCF = CFrame.new(0, 3, 0)
+	local body = makePart(model, "Corpo", Vector3.new(6.8, 2.1, 13.0), CFrame.new(), rootCF, color, Enum.Material.SmoothPlastic, true)
 	model.PrimaryPart = body
-
 	makePart(model, "Cabine", Vector3.new(6.0, 2.0, 6.2), CFrame.new(0, 1.9, 0.5), rootCF, color, Enum.Material.SmoothPlastic, false)
 	makePart(model, "Vidros", Vector3.new(6.15, 1.4, 5.4), CFrame.new(0, 1.95, 0.5), rootCF, Color3.fromRGB(65, 105, 145), Enum.Material.Glass, false)
 	makePart(model, "Farol", Vector3.new(5.6, 0.6, 0.25), CFrame.new(0, 0.15, -6.55), rootCF, Color3.fromRGB(255, 248, 200), Enum.Material.Neon, false)
 	makePart(model, "Lanterna", Vector3.new(5.6, 0.6, 0.25), CFrame.new(0, 0.15, 6.55), rootCF, Color3.fromRGB(215, 35, 35), Enum.Material.Neon, false)
 	makePart(model, "RodasF", Vector3.new(7.2, 2.2, 2.2), CFrame.new(0, -1.0, -4.0), rootCF, Color3.fromRGB(32, 34, 38), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
 	makePart(model, "RodasT", Vector3.new(7.2, 2.2, 2.2), CFrame.new(0, -1.0, 4.0), rootCF, Color3.fromRGB(32, 34, 38), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
-
-	return model, yaw
+	return model
 end
 
-local function createOsascoBus(index, startPos, dirX, mainColor, stripeColor, routeText)
+local function createOsascoBus(index, mainColor, stripeColor, routeText)
 	local model = Instance.new("Model")
 	model.Name = "OnibusOsasco_" .. tostring(index)
 	model.Parent = trafficFolder
-
-	local yaw = dirX > 0 and math.rad(-90) or math.rad(90)
-	local rootCF = CFrame.new(startPos) * CFrame.Angles(0, yaw, 0)
-
-	local body = makePart(model, "CorpoOnibus", Vector3.new(8.2, 7.2, 24.5), CFrame.new(0, 0, 0), rootCF, mainColor, Enum.Material.SmoothPlastic, true)
+	local rootCF = CFrame.new(0, 5.5, 0)
+	local body = makePart(model, "CorpoOnibus", Vector3.new(8.2, 7.2, 24.5), CFrame.new(), rootCF, mainColor, Enum.Material.SmoothPlastic, true)
 	model.PrimaryPart = body
-
 	makePart(model, "FaixaOnibus", Vector3.new(8.35, 1.8, 24.6), CFrame.new(0, -1.1, 0), rootCF, stripeColor, Enum.Material.SmoothPlastic, false)
 	makePart(model, "JanelasLaterais", Vector3.new(8.35, 2.8, 20.5), CFrame.new(0, 1.3, 0.5), rootCF, Color3.fromRGB(58, 92, 130), Enum.Material.Glass, false)
 	makePart(model, "ParaBrisaOnibus", Vector3.new(7.4, 3.2, 0.3), CFrame.new(0, 1.0, -12.3), rootCF, Color3.fromRGB(72, 118, 165), Enum.Material.Glass, false)
-	makePart(model, "Farol", Vector3.new(6.8, 0.7, 0.3), CFrame.new(0, -2.2, -12.3), rootCF, Color3.fromRGB(255, 248, 200), Enum.Material.Neon, false)
-	makePart(model, "Lanterna", Vector3.new(6.8, 0.7, 0.3), CFrame.new(0, -2.2, 12.3), rootCF, Color3.fromRGB(220, 35, 35), Enum.Material.Neon, false)
-
 	local letreiro = makePart(model, "LetreiroLinha", Vector3.new(6.4, 1.1, 0.3), CFrame.new(0, 2.85, -12.35), rootCF, Color3.fromRGB(20, 22, 28), Enum.Material.SmoothPlastic, false)
 	addBusSign(letreiro, Enum.NormalId.Front, routeText)
-
-	makePart(model, "RodasF", Vector3.new(8.6, 2.8, 2.8), CFrame.new(0, -3.4, -7.8), rootCF, Color3.fromRGB(30, 32, 36), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
-	makePart(model, "RodasT", Vector3.new(8.6, 2.8, 2.8), CFrame.new(0, -3.4, 7.8), rootCF, Color3.fromRGB(30, 32, 36), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
-
-	return model, yaw
+	return model
 end
 
 local carColors = {
-	Color3.fromRGB(215, 55, 55),
-	Color3.fromRGB(50, 115, 205),
-	Color3.fromRGB(230, 234, 240),
-	Color3.fromRGB(130, 138, 148),
-	Color3.fromRGB(55, 165, 90),
-	Color3.fromRGB(55, 62, 74),
-	Color3.fromRGB(235, 130, 40),
+	Color3.fromRGB(215, 55, 55), Color3.fromRGB(50, 115, 205), Color3.fromRGB(230, 234, 240),
+	Color3.fromRGB(130, 138, 148), Color3.fromRGB(55, 165, 90), Color3.fromRGB(55, 62, 74), Color3.fromRGB(235, 130, 40),
 }
-
-local busRoutes = {
-	"KM 18 ↔ CENTRO",
-	"AUTONOMISTAS EXPRESS",
-	"OSASCO ↔ VILA YARA",
-	"ESTAÇÃO ↔ BELA VISTA",
-	"SHOPPING ↔ KM 18",
-	"RODOVIÁRIA ↔ QUITAÚNA",
-	"CASTELLO BRANCO EXPRESS",
-	"ROCHDALE ↔ CENTRO",
-}
+local busRoutes = { "KM 18 ↔ CENTRO", "AUTONOMISTAS EXPRESS", "SHOPPING UNIÃO ↔ QUITAÚNA", "CASTELLO EXPRESS" }
 
 local vehicles = {}
 local vIndex = 0
 
-local function addCar(x, z, dirX, speed)
-	vIndex += 1
-	local col = carColors[(vIndex % #carColors) + 1]
-	local model, yaw = createTrafficCar(vIndex, Vector3.new(x, 2.95, z), dirX, col)
-	table.insert(vehicles, {
-		model = model,
-		x = x,
-		y = 2.95,
-		z = z,
-		dirX = dirX,
-		yaw = yaw,
-		baseSpeed = speed,
-		curSpeed = speed,
-		halfLen = 7.5,
-	})
+local function buildPolylineLength(pts)
+	local segs, total = {}, 0
+	for i = 1, #pts - 1 do
+		local ax, az = pts[i][1], pts[i][2]
+		local bx, bz = pts[i + 1][1], pts[i + 1][2]
+		local len = math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)
+		table.insert(segs, { ax = ax, az = az, bx = bx, bz = bz, len = len, startDist = total })
+		total += len
+	end
+	return segs, total
 end
 
-local function addBus(x, z, dirX, speed, isBlue)
-	vIndex += 1
-	local mainCol = isBlue and Color3.fromRGB(236, 240, 246) or Color3.fromRGB(245, 242, 232)
-	local stripeCol = isBlue and Color3.fromRGB(38, 105, 195) or Color3.fromRGB(48, 158, 78)
-	local route = busRoutes[(vIndex % #busRoutes) + 1]
-	local model, yaw = createOsascoBus(vIndex, Vector3.new(x, 5.5, z), dirX, mainCol, stripeCol, route)
-	table.insert(vehicles, {
-		model = model,
-		x = x,
-		y = 5.5,
-		z = z,
-		dirX = dirX,
-		yaw = yaw,
-		baseSpeed = speed,
-		curSpeed = speed,
-		halfLen = 13.5,
-	})
+local function sampleRoad(segs, totalLen, dist, laneOffset)
+	local d = dist % totalLen
+	if d < 0 then d += totalLen end
+	for _, s in ipairs(segs) do
+		if d <= s.startDist + s.len or s == segs[#segs] then
+			local t = s.len > 0 and math.clamp((d - s.startDist) / s.len, 0, 1) or 0
+			local cx = s.ax + (s.bx - s.ax) * t
+			local cz = s.az + (s.bz - s.az) * t
+			local dx, dz = s.bx - s.ax, s.bz - s.az
+			local inv = s.len > 0 and (1 / s.len) or 1
+			local ux, uz = dx * inv, dz * inv
+			local nx, nz = -uz, ux
+			return cx + nx * laneOffset, cz + nz * laneOffset, ux, uz
+		end
+	end
+	return 0, 0, 1, 0
 end
 
-for i = 0, 4 do
-	local xEast = MIN_X + 180 + i * 470
-	local xWest = MAX_X - 160 - i * 470
-	addCar(xEast, 49.5, 1, 36 + (i % 3) * 4)
-	addCar(xWest, 30.5, -1, 36 + (i % 3) * 4)
+local function spawnOnRoad(roadId, count, isBus, speed, laneDist)
+	local road = roadById[roadId]
+	if not road then return end
+	local segs, totalLen = buildPolylineLength(road.points)
+	for i = 1, count do
+		vIndex += 1
+		local dir = (i % 2 == 1) and 1 or -1
+		local startDist = (i / count) * totalLen
+		local model = isBus
+			and createOsascoBus(vIndex, Color3.fromRGB(238, 242, 246), dir > 0 and Color3.fromRGB(38, 105, 195) or Color3.fromRGB(48, 158, 78), busRoutes[(vIndex % #busRoutes) + 1])
+			or createTrafficCar(vIndex, carColors[(vIndex % #carColors) + 1])
+		table.insert(vehicles, {
+			model = model,
+			segs = segs,
+			totalLen = totalLen,
+			dist = startDist,
+			dir = dir,
+			lane = dir * laneDist,
+			y = isBus and 5.5 or 2.95,
+			speed = speed + (i % 3) * 3,
+			curSpeed = speed,
+			halfLen = isBus and 13.5 or 7.5,
+			px = 0, pz = 0,
+		})
+	end
 end
 
-for i = 0, 2 do
-	addBus(MIN_X + 260 + i * 780, 60.5, 1, 27, true)
-	addBus(MAX_X - 280 - i * 780, 19.5, -1, 27, false)
-end
-
-addCar(-600, -227, 1, 32)
-addCar(400, -253, -1, 32)
-addCar(-300, 269, 1, 32)
-addCar(600, 251, -1, 32)
-
--- Rodovia Castello Branco (SP-280, Z = -700): tráfego expresso em 2 sentidos
-for i = 0, 3 do
-	local xEast = MIN_X + 200 + i * 580
-	local xWest = MAX_X - 200 - i * 580
-	addCar(xEast, -682, 1, 54 + (i % 3) * 4)
-	addCar(xWest, -718, -1, 54 + (i % 3) * 4)
-end
-addBus(-420, -674, 1, 38, true)
-addBus(640, -726, -1, 38, false)
-
--- Av. Brasil / Rochdale (Zona Norte, Z = -960)
-addCar(-500, -950, 1, 34)
-addCar(500, -970, -1, 34)
+spawnOnRoad("CastelloBranco_SP280", 10, false, 54, 15)
+spawnOnRoad("Av_Autonomistas", 10, false, 36, 12)
+spawnOnRoad("Av_Autonomistas", 4, true, 27, 20)
+spawnOnRoad("Rodoanel_SP021", 4, false, 48, 13)
+spawnOnRoad("Av_Hildebrando_Feijo", 2, false, 30, 8)
+spawnOnRoad("Av_Brasil_Bonfim", 2, false, 32, 9)
 
 local cachedCarsFolder = Workspace:FindFirstChild("CarrosOsasco")
 
-local function getTargetSpeed(v, idx)
-	-- 1. Respeita veículos do jogador à frente na mesma faixa
-	if not cachedCarsFolder or not cachedCarsFolder.Parent then
-		cachedCarsFolder = Workspace:FindFirstChild("CarrosOsasco")
-	end
-	if cachedCarsFolder then
-		for _, car in ipairs(cachedCarsFolder:GetChildren()) do
-			local ch = car:FindFirstChild("Chassi")
-			if ch then
-				if math.abs(ch.Position.Z - v.z) < 8.5 then
-					local dx = (ch.Position.X - v.x) * v.dirX
-					if dx > v.halfLen and dx < v.halfLen + 24 then
-						return 0
-					end
-				end
-			end
-		end
-	end
-
-	-- 2. Respeita outros veículos do trânsito na mesma faixa (evita ghosting/fusão!)
-	for j, other in ipairs(vehicles) do
-		if j ~= idx and other.dirX == v.dirX and math.abs(other.z - v.z) < 5.0 then
-			local rawDx = (other.x - v.x) * v.dirX
-			-- Considera wrap-around nas pontas do mapa
-			if rawDx < -SPAN_X * 0.5 then
-				rawDx += SPAN_X
-			end
-			local minGap = v.halfLen + other.halfLen + 14
-			if rawDx > 0 and rawDx < minGap then
-				return math.min(v.baseSpeed, other.curSpeed * 0.75)
-			elseif rawDx > 0 and rawDx < minGap + 18 then
-				return math.min(v.baseSpeed, other.curSpeed)
-			end
-		end
-	end
-
-	return v.baseSpeed
-end
-
--- Loop otimizado a 20 Hz (reduz tráfego de rede e mantém movimento suave)
 task.spawn(function()
 	while trafficFolder.Parent do
 		local dt = task.wait(0.05)
-		for idx, v in ipairs(vehicles) do
+		if not cachedCarsFolder or not cachedCarsFolder.Parent then
+			cachedCarsFolder = Workspace:FindFirstChild("CarrosOsasco")
+		end
+		for _, v in ipairs(vehicles) do
 			if v.model.Parent then
-				local target = getTargetSpeed(v, idx)
-				local lerpRate = target < v.curSpeed and 8 or 3
-				v.curSpeed = v.curSpeed + (target - v.curSpeed) * math.min(dt * lerpRate, 1)
-				if v.curSpeed > 0.3 then
-					v.x += v.dirX * v.curSpeed * dt
-					if v.x > MAX_X then
-						v.x -= SPAN_X
-					elseif v.x < MIN_X then
-						v.x += SPAN_X
+				local targetSpeed = v.speed
+				local x, z, ux, uz = sampleRoad(v.segs, v.totalLen, v.dist, v.lane)
+				if cachedCarsFolder then
+					local fx, fz = ux * v.dir, uz * v.dir
+					for _, car in ipairs(cachedCarsFolder:GetChildren()) do
+						local ch = car:FindFirstChild("Chassi")
+						if ch then
+							local dx, dz = ch.Position.X - x, ch.Position.Z - z
+							local ahead = dx * fx + dz * fz
+							local lat = math.abs(-dx * fz + dz * fx)
+							if lat < 9.5 and ahead > v.halfLen and ahead < v.halfLen + 26 then
+								targetSpeed = 0
+								break
+							end
+						end
 					end
-					v.model:PivotTo(CFrame.new(v.x, v.y, v.z) * CFrame.Angles(0, v.yaw, 0))
 				end
+				v.curSpeed = v.curSpeed + (targetSpeed - v.curSpeed) * math.min(dt * 6, 1)
+				if v.curSpeed > 0.3 then
+					v.dist += v.dir * v.curSpeed * dt
+					if v.dist > v.totalLen then
+						v.dist = v.totalLen
+						v.dir = -1
+						v.lane = -math.abs(v.lane)
+					elseif v.dist < 0 then
+						v.dist = 0
+						v.dir = 1
+						v.lane = math.abs(v.lane)
+					end
+				end
+				local nx, nz, nux, nuz = sampleRoad(v.segs, v.totalLen, v.dist, v.lane)
+				v.px, v.pz = nx, nz
+				local pos = Vector3.new(nx, v.y, nz)
+				local look = Vector3.new(nx + nux * v.dir * 10, v.y, nz + nuz * v.dir * 10)
+				v.model:PivotTo(CFrame.lookAt(pos, look))
 			end
 		end
 	end
 end)
 
-print("Corre Maluco V4: transito otimizado sem ghosting (" .. tostring(#vehicles) .. " veiculos)")
+print("Corre Maluco V7 (GTA Osasco): transito organico por waypoints pronto (" .. tostring(#vehicles) .. " veiculos)")
