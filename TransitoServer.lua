@@ -3,8 +3,12 @@
 
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local OsascoConfig = require(ReplicatedStorage:WaitForChild("OsascoConfig"))
+local vehAssets = ServerStorage:FindFirstChild("OsascoAssets") and ServerStorage.OsascoAssets:FindFirstChild("Vehicles")
+local trafficTpl = vehAssets and vehAssets:FindFirstChild("traffic")
+local busTpl = vehAssets and vehAssets:FindFirstChild("onibus")
 
 local FOLDER_NAME = "TransitoOsasco"
 local oldFolder = Workspace:FindFirstChild(FOLDER_NAME)
@@ -63,8 +67,35 @@ local function createTrafficCar(index, color)
 	model.Name = "CarroTransito_" .. tostring(index)
 	model.Parent = trafficFolder
 	local rootCF = CFrame.new(0, 3, 0)
-	local body = makePart(model, "Corpo", Vector3.new(6.8, 2.1, 13.0), CFrame.new(), rootCF, color, Enum.Material.SmoothPlastic, true)
+	local body = makePart(model, "Corpo", Vector3.new(6.8, 2.6, 13.4), CFrame.new(), rootCF, color, Enum.Material.SmoothPlastic, true)
 	model.PrimaryPart = body
+	if trafficTpl and trafficTpl:IsA("Model") and trafficTpl.PrimaryPart then
+		body.Transparency = 1
+		local shell = trafficTpl:Clone()
+		shell.Name = "Carroceria3D"
+		local halfH = shell:GetAttribute("HalfHeight") or 2.15
+		for _, d in ipairs(shell:GetDescendants()) do
+			if d:IsA("WeldConstraint") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				if d:GetAttribute("SkinRole") == "Primary" then
+					d.Color = color
+					local sa = d:IsA("MeshPart") and d:FindFirstChildOfClass("SurfaceAppearance") or nil
+					if sa then sa.Color = color end
+					d.Reflectance = 0.25
+				end
+			end
+		end
+		shell.Parent = model
+		shell:PivotTo(rootCF * CFrame.new(0, -1.3 + halfH, 0))
+		makePart(model, "Farol", Vector3.new(4.4, 0.45, 0.2), CFrame.new(0, -0.1, -6.7), rootCF, Color3.fromRGB(255, 248, 200), Enum.Material.Neon, false)
+		makePart(model, "Lanterna", Vector3.new(4.4, 0.45, 0.2), CFrame.new(0, -0.1, 6.7), rootCF, Color3.fromRGB(215, 35, 35), Enum.Material.Neon, false)
+		return model
+	end
 	makePart(model, "Cabine", Vector3.new(6.0, 2.0, 6.2), CFrame.new(0, 1.9, 0.5), rootCF, color, Enum.Material.SmoothPlastic, false)
 	makePart(model, "Vidros", Vector3.new(6.15, 1.4, 5.4), CFrame.new(0, 1.95, 0.5), rootCF, Color3.fromRGB(65, 105, 145), Enum.Material.Glass, false)
 	makePart(model, "Farol", Vector3.new(5.6, 0.6, 0.25), CFrame.new(0, 0.15, -6.55), rootCF, Color3.fromRGB(255, 248, 200), Enum.Material.Neon, false)
@@ -79,8 +110,32 @@ local function createOsascoBus(index, mainColor, stripeColor, routeText)
 	model.Name = "OnibusOsasco_" .. tostring(index)
 	model.Parent = trafficFolder
 	local rootCF = CFrame.new(0, 5.5, 0)
-	local body = makePart(model, "CorpoOnibus", Vector3.new(8.2, 7.2, 24.5), CFrame.new(), rootCF, mainColor, Enum.Material.SmoothPlastic, true)
+	local body = makePart(model, "CorpoOnibus", Vector3.new(7.2, 6.4, 23.8), CFrame.new(), rootCF, mainColor, Enum.Material.SmoothPlastic, true)
 	model.PrimaryPart = body
+	if busTpl and busTpl:IsA("Model") and busTpl.PrimaryPart then
+		body.Transparency = 1
+		local shell = busTpl:Clone()
+		shell.Name = "Carroceria3D"
+		local halfH = shell:GetAttribute("HalfHeight") or 2.85
+		for _, d in ipairs(shell:GetDescendants()) do
+			if d:IsA("WeldConstraint") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				if d:GetAttribute("SkinRole") == "Primary" then
+					d.Color = stripeColor
+				end
+			end
+		end
+		shell.Parent = model
+		shell:PivotTo(rootCF * CFrame.new(0, -3.2 + halfH, 0))
+		local letreiro = makePart(model, "LetreiroLinha", Vector3.new(4.2, 0.85, 0.25), CFrame.new(0, -3.2 + halfH * 1.65, -11.9), rootCF, Color3.fromRGB(20, 22, 28), Enum.Material.SmoothPlastic, false)
+		addBusSign(letreiro, Enum.NormalId.Front, routeText)
+		return model
+	end
 	makePart(model, "FaixaOnibus", Vector3.new(8.35, 1.8, 24.6), CFrame.new(0, -1.1, 0), rootCF, stripeColor, Enum.Material.SmoothPlastic, false)
 	makePart(model, "JanelasLaterais", Vector3.new(8.35, 2.8, 20.5), CFrame.new(0, 1.3, 0.5), rootCF, Color3.fromRGB(58, 92, 130), Enum.Material.Glass, false)
 	makePart(model, "ParaBrisaOnibus", Vector3.new(7.4, 3.2, 0.3), CFrame.new(0, 1.0, -12.3), rootCF, Color3.fromRGB(72, 118, 165), Enum.Material.Glass, false)
@@ -156,11 +211,13 @@ local function spawnOnRoad(roadId, count, isBus, speed, laneDist)
 end
 
 spawnOnRoad("CastelloBranco_SP280", 10, false, 54, 15)
-spawnOnRoad("Av_Autonomistas", 10, false, 36, 12)
+spawnOnRoad("Av_Autonomistas", 12, false, 36, 12)
 spawnOnRoad("Av_Autonomistas", 4, true, 27, 20)
 spawnOnRoad("Rodoanel_SP021", 4, false, 48, 13)
 spawnOnRoad("Av_Hildebrando_Feijo", 2, false, 30, 8)
 spawnOnRoad("Av_Brasil_Bonfim", 2, false, 32, 9)
+spawnOnRoad("Av_SantoAntonio", 2, false, 30, 8)
+spawnOnRoad("Av_Eucalipto_DasFlores", 2, false, 29, 8)
 
 local cachedCarsFolder = Workspace:FindFirstChild("CarrosOsasco")
 
