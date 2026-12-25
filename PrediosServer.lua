@@ -1,10 +1,13 @@
--- Corre Maluco Osasco V6 (Fase 1) — Arquitetura Brasileira Variada & Urbanismo Realista
+-- Corre Maluco Osasco V7 — Urbanismo Orgânico Alinhado às Ruas Curvas + Marcos Reais de Osasco
 -- Colar em: ServerScriptService > Script (nome sugerido: PrediosServer)
--- 6 estilos reais: Sobrados com telhado de telha, Galpões Industriais, 3 Postos de Gasolina transitáveis,
--- Torres Residenciais modernas com sacada de vidro, Comércios Paulistas e Pracinhas arborizadas.
+-- Zero sobreposição com ruas curvas, Rio Tietê, CPTM ou marcos reais!
 
 local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+
+local OsascoConfig = require(ReplicatedStorage:WaitForChild("OsascoConfig"))
+local LIMITS = OsascoConfig.MAP_LIMITS
 
 local FOLDER_NAME = "PrediosOsasco"
 local old = Workspace:FindFirstChild(FOLDER_NAME)
@@ -18,57 +21,37 @@ local assetsFolder = ServerStorage:FindFirstChild("OsascoAssets")
 local oakTpl = assetsFolder and assetsFolder:FindFirstChild("TreeOakTemplate")
 local palmTpl = assetsFolder and assetsFolder:FindFirstChild("TreePalmTemplate")
 
-local rng = Random.new(2026042)
+local rng = Random.new(2026077)
+local buildingCount = 0
+local reservedZones = {}
+local placedSpots = {}
 
-local colDefs = {
-	{ id = 1, x1 = -1006, x2 = -794, district = "Km18" },
-	{ id = 2, x1 = -726, x2 = -514, district = "Km18" },
-	{ id = 3, x1 = -446, x2 = -234, district = "BelaVista" },
-	{ id = 4, x1 = -166, x2 = 46, district = "BelaVista" },
-	{ id = 5, x1 = 114, x2 = 306, district = "Centro" },
-	{ id = 6, x1 = 374, x2 = 586, district = "Centro" },
-	{ id = 7, x1 = 654, x2 = 886, district = "VilaYara" },
-	{ id = 8, x1 = 954, x2 = 1146, district = "VilaYara" },
-}
+local function reserve(x, z, r)
+	table.insert(reservedZones, { x = x, z = z, r = r })
+end
 
-local rowDefs = {
-	{ id = 1, z1 = -206, z2 = -5, frontZ = 1 },
-	{ id = 2, z1 = 85, z2 = 226, frontZ = -1 },
-	{ id = 3, z1 = 294, z2 = 407, frontZ = -1 },
-	{ id = 4, z1 = -922, z2 = -748, frontZ = 1, isZN = true },
-	{ id = 5, z1 = -1148, z2 = -998, frontZ = 1, isZN = true },
-}
+-- Reservar todos os marcos construídos pelo MapaLimpoServer + Spawn + Drift Zones
+reserve(-320, -240, 72) -- Spawn Km 18
+reserve(-320, -345, 78) -- Estação Cmte. Sampaio
+reserve(580, -250, 108) -- Estação Osasco CPTM
+reserve(560, -180, 66)  -- Rotatória do Largo
+reserve(560, -105, 58)  -- Calçadão
+reserve(330, -385, 76)  -- 1º DP & Cela
+reserve(1020, -180, 78) -- Estação Pres. Altino
+reserve(1160, -355, 96) -- Havan Osasco
+reserve(40, 580, 130)   -- Parque Ecológico
+reserve(-1180, -100, 110) -- Parque dos Paturis
+reserve(740, -860, 110) -- Arena Osasco
+reserve(340, -690, 55)  -- Sem Parar
+reserve(225, 160, 55)   -- Drift Prefeitura
+reserve(1015, 360, 55)  -- Drift Shopping União
+reserve(1040, -455, 55) -- Drift Havan
 
-local specialBlocks = {
-	["1,2"] = "QuartelQuitauna",
-	["3,2"] = "CatedralOsasco",
-	["3,3"] = "Parque",
-	["4,2"] = "Prefeitura",
-	["6,2"] = "Calcadao",
-	["7,2"] = "Shopping",
-	["3,4"] = "ParqueBonfim",
-	["5,5"] = "ArenaOsasco",
-	["7,4"] = "AtacadaoZN",
-}
-
-local gasStationBlocks = {
-	["1,1"] = 1,
-	["4,3"] = 2,
-	["4,4"] = 3,
-}
-
-local plazaBlocks = {
-	["2,3"] = true,
-	["6,3"] = true,
-	["2,5"] = true,
-	["6,5"] = true,
-}
-
-local function makePart(name, size, pos, color, material, canCollide, rot)
+local function makePart(name, size, cf, color, material, canCollide)
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Size = size
-	p.CFrame = CFrame.new(pos) * (rot or CFrame.new())
+	p.CFrame = (typeof(cf) == "CFrame") and cf or CFrame.new(cf)
 	p.Color = color
 	p.Material = material or Enum.Material.SmoothPlastic
 	p.Anchored = true
@@ -81,11 +64,11 @@ local function makePart(name, size, pos, color, material, canCollide, rot)
 	return p
 end
 
-local function makeWedge(name, size, pos, color, material, rot)
+local function makeWedge(name, size, cf, color, material)
 	local w = Instance.new("WedgePart")
 	w.Name = name
 	w.Size = size
-	w.CFrame = CFrame.new(pos) * (rot or CFrame.new())
+	w.CFrame = cf
 	w.Color = color
 	w.Material = material or Enum.Material.Slate
 	w.Anchored = true
@@ -98,11 +81,10 @@ local function makeWedge(name, size, pos, color, material, rot)
 	return w
 end
 
-local function makeGableRoof(name, cx, cz, yBase, widthX, depthZ, peakH, color, material)
-	-- Telhado de duas águas orientado no eixo X (cumeeira ao longo de X)
-	local halfZ = depthZ / 2
-	makeWedge(name, Vector3.new(widthX, peakH, halfZ), Vector3.new(cx, yBase + peakH / 2, cz - halfZ / 2), color, material, CFrame.Angles(0, math.rad(180), 0))
-	makeWedge(name, Vector3.new(widthX, peakH, halfZ), Vector3.new(cx, yBase + peakH / 2, cz + halfZ / 2), color, material, CFrame.new())
+local function makeGableRoofCF(name, baseCF, wX, dZ, peakH, color, material)
+	local halfZ = dZ / 2
+	makeWedge(name, Vector3.new(wX, peakH, halfZ), baseCF * CFrame.new(0, peakH / 2, -halfZ / 2) * CFrame.Angles(0, math.rad(180), 0), color, material)
+	makeWedge(name, Vector3.new(wX, peakH, halfZ), baseCF * CFrame.new(0, peakH / 2, halfZ / 2), color, material)
 end
 
 local function addSignText(board, face, text, textColor)
@@ -111,7 +93,6 @@ local function addSignText(board, face, text, textColor)
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 20
 	gui.Parent = board
-
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.fromScale(0.94, 0.84)
 	lbl.Position = UDim2.fromScale(0.03, 0.08)
@@ -130,17 +111,14 @@ local function placeTree(x, z, scale, usePalm)
 		local clone = tpl:Clone()
 		clone.Name = usePalm and "PalmeiraPraca" or "ArvorePraca"
 		local _, baseSz = clone:GetBoundingBox()
-		local targetH = (usePalm and 17.0 or 15.5) * s
-		local factor = targetH / math.max(baseSz.Y, 1)
 		local okScale = pcall(function()
-			clone:ScaleTo(clone:GetScale() * factor)
+			clone:ScaleTo(clone:GetScale() * (((usePalm and 17 or 15.5) * s) / math.max(baseSz.Y, 1)))
 		end)
 		if okScale then
 			clone.Parent = folder
 			clone:PivotTo(CFrame.new(x, 1.0, z) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
 			local cfNow, szNow = clone:GetBoundingBox()
-			local bottomY = cfNow.Position.Y - szNow.Y / 2
-			clone:PivotTo(clone:GetPivot() + Vector3.new(0, 1.0 - bottomY, 0))
+			clone:PivotTo(clone:GetPivot() + Vector3.new(0, 1.0 - (cfNow.Position.Y - szNow.Y / 2), 0))
 			return
 		end
 		clone:Destroy()
@@ -149,472 +127,288 @@ local function placeTree(x, z, scale, usePalm)
 	makePart("CopaPraca", Vector3.new(6.8 * s, 5.8 * s, 6.8 * s), Vector3.new(x, 1 + 7.8 * s, z), Color3.fromRGB(56, 148, 68), Enum.Material.LeafyGrass, false)
 end
 
-local shopCatalog = {
-	{ name = "DOGÃO DO ZÉ", color = Color3.fromRGB(215, 52, 44), awning = Color3.fromRGB(245, 195, 40) },
-	{ name = "DOGÃO DA AUTONOMISTAS", color = Color3.fromRGB(205, 48, 38), awning = Color3.fromRGB(255, 222, 65) },
-	{ name = "PADARIA PÃO QUENTINHO", color = Color3.fromRGB(208, 138, 48), awning = Color3.fromRGB(155, 82, 32) },
-	{ name = "AÇAÍ DO KM 18", color = Color3.fromRGB(115, 45, 155), awning = Color3.fromRGB(150, 75, 195) },
-	{ name = "PASTEL & CALDO DE CANA", color = Color3.fromRGB(228, 140, 32), awning = Color3.fromRGB(55, 152, 82) },
-	{ name = "FARMÁCIA SÓ REMÉDIO", color = Color3.fromRGB(42, 148, 108), awning = Color3.fromRGB(235, 245, 240) },
-	{ name = "BARBEARIA RÉGUA MÁXIMA", color = Color3.fromRGB(42, 72, 125), awning = Color3.fromRGB(200, 52, 62) },
-	{ name = "MERCADINHO PREÇO BOM", color = Color3.fromRGB(48, 140, 68), awning = Color3.fromRGB(245, 198, 45) },
-	{ name = "PIZZARIA FORNO TURBO", color = Color3.fromRGB(190, 48, 42), awning = Color3.fromRGB(52, 140, 62) },
-	{ name = "LOJÃO TUDO POR 10", color = Color3.fromRGB(228, 108, 32), awning = Color3.fromRGB(48, 110, 208) },
-	{ name = "CAFÉ DO CORRE", color = Color3.fromRGB(112, 68, 46), awning = Color3.fromRGB(225, 185, 130) },
-	{ name = "SORVETERIA GELADÃO", color = Color3.fromRGB(58, 165, 218), awning = Color3.fromRGB(240, 115, 160) },
-	{ name = "PET SHOP AU-AU OSASCO", color = Color3.fromRGB(52, 135, 198), awning = Color3.fromRGB(242, 182, 48) },
-	{ name = "ACADEMIA SÓ AMANHÃ", color = Color3.fromRGB(52, 58, 70), awning = Color3.fromRGB(235, 105, 32) },
-	{ name = "OFICINA DO TIO BETO", color = Color3.fromRGB(62, 82, 118), awning = Color3.fromRGB(232, 172, 38) },
-	{ name = "LANCHONETE X-TUDO", color = Color3.fromRGB(198, 66, 38), awning = Color3.fromRGB(242, 206, 58) },
-	{ name = "ÓTICA OLHO VIVO", color = Color3.fromRGB(42, 118, 178), awning = Color3.fromRGB(232, 238, 246) },
-	{ name = "PAPELARIA NOTA 10", color = Color3.fromRGB(215, 76, 110), awning = Color3.fromRGB(248, 206, 62) },
-	{ name = "AÇOUGUE BOI FELIZ", color = Color3.fromRGB(170, 42, 42), awning = Color3.fromRGB(240, 240, 240) },
-	{ name = "QUITANDA DA VÓ", color = Color3.fromRGB(66, 152, 72), awning = Color3.fromRGB(235, 155, 42) },
-	{ name = "GALERIA CENTRO OSASCO", color = Color3.fromRGB(52, 92, 168), awning = Color3.fromRGB(232, 182, 42) },
-	{ name = "CHURRASCARIA BRASA BOA", color = Color3.fromRGB(150, 48, 32), awning = Color3.fromRGB(220, 140, 42) },
-	{ name = "CASA DO BOLO FOFO", color = Color3.fromRGB(220, 110, 136), awning = Color3.fromRGB(248, 226, 192) },
-	{ name = "AUTO PEÇAS AUTONOMISTAS", color = Color3.fromRGB(52, 72, 112), awning = Color3.fromRGB(232, 182, 38) },
-	{ name = "RESTAURANTE PRATO CHEIO", color = Color3.fromRGB(190, 82, 32), awning = Color3.fromRGB(242, 210, 76) },
-	{ name = "BANCA DO SEU JORGE", color = Color3.fromRGB(42, 125, 106), awning = Color3.fromRGB(235, 195, 58) },
+-- Carros estacionados leves (dão vida aos bolsões de Shopping, Havan, Prefeitura e MercadoCar!)
+local parkedColors = {
+	Color3.fromRGB(220, 52, 48), Color3.fromRGB(48, 108, 205), Color3.fromRGB(235, 238, 244),
+	Color3.fromRGB(68, 74, 84), Color3.fromRGB(58, 155, 88), Color3.fromRGB(195, 198, 205),
 }
+local function makeParkedCar(x, z, rotY)
+	local cf = CFrame.new(x, 2.0, z) * CFrame.Angles(0, math.rad(rotY or 0), 0)
+	local col = parkedColors[rng:NextInteger(1, #parkedColors)]
+	makePart("CarroEstac", Vector3.new(6.6, 2.0, 12.6), cf, col, Enum.Material.SmoothPlastic, true)
+	makePart("CabEstac", Vector3.new(5.8, 1.8, 6.0), cf * CFrame.new(0, 1.8, 0.4), col, Enum.Material.SmoothPlastic, false)
+	makePart("VidroEstac", Vector3.new(5.95, 1.2, 5.2), cf * CFrame.new(0, 1.8, 0.4), Color3.fromRGB(60, 96, 136), Enum.Material.Glass, false)
+end
 
-local industrialCatalog = {
-	{ name = "LOGÍSTICA OSASCO", band = Color3.fromRGB(38, 102, 188) },
-	{ name = "DISTRIBUIDORA TIETÊ", band = Color3.fromRGB(225, 122, 34) },
-	{ name = "METALÚRGICA KM 18", band = Color3.fromRGB(48, 138, 78) },
-	{ name = "CENTRO LOGÍSTICO SP-280", band = Color3.fromRGB(32, 78, 145) },
-	{ name = "TRANSPORTADORA ALTINO", band = Color3.fromRGB(195, 58, 48) },
-}
+-- 1. MARCOS REAIS DE OSASCO (posições exatas do mapa oficial!)
+-- 1a. Quartel de Quitaúna — 2º BIL (-830, -520)
+do
+	local cx, cz = -830, -520
+	reserve(cx, cz, 118)
+	makePart("PatioQuartel", Vector3.new(178, 1.0, 116), Vector3.new(cx, 0.5, cz), Color3.fromRGB(184, 184, 178), Enum.Material.Concrete, true)
+	local hp = makePart("HelipontoQuartel", Vector3.new(0.25, 26, 26), CFrame.new(cx + 58, 1.08, cz - 14) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(54, 58, 66), Enum.Material.Asphalt, false)
+	hp.Shape = Enum.PartType.Cylinder
+	makePart("MuroQuartelFE", Vector3.new(58, 6.2, 2.2), Vector3.new(cx - 58, 4.1, cz + 56), Color3.fromRGB(228, 224, 206), Enum.Material.Concrete, true)
+	makePart("MuroQuartelFD", Vector3.new(58, 6.2, 2.2), Vector3.new(cx + 58, 4.1, cz + 56), Color3.fromRGB(228, 224, 206), Enum.Material.Concrete, true)
+	local portalTop = makePart("PortalQuartel", Vector3.new(62, 5.6, 5.8), Vector3.new(cx, 18.5, cz + 56), Color3.fromRGB(64, 86, 52), Enum.Material.Concrete, false)
+	addSignText(portalTop, Enum.NormalId.Front, "QUARTEL DE QUITAÚNA • 2º BIL")
+	addSignText(portalTop, Enum.NormalId.Back, "QUARTEL DE QUITAÚNA • 2º BIL")
+	makePart("PavilhaoQuartel", Vector3.new(124, 20, 42), Vector3.new(cx, 11, cz - 26), Color3.fromRGB(238, 232, 212), Enum.Material.Plaster, true)
+	makeGableRoofCF("TelhadoQuartel", CFrame.new(cx, 21, cz - 26), 128, 46, 7.2, Color3.fromRGB(158, 72, 44), Enum.Material.Slate)
+	makePart("MastroQuartel", Vector3.new(0.6, 22, 0.6), Vector3.new(cx, 12, cz + 18), Color3.fromRGB(220, 224, 230), Enum.Material.Metal, false)
+	makePart("BandeiraBR", Vector3.new(9.5, 5.6, 0.2), Vector3.new(cx + 5, 20.2, cz + 18), Color3.fromRGB(36, 148, 68), Enum.Material.SmoothPlastic, false)
+	buildingCount += 1
+end
 
+-- 1b. UNIFESP Campus Osasco (-790, 140)
+do
+	local cx, cz = -850, 140
+	reserve(cx, cz, 86)
+	makePart("UnifespCorpo", Vector3.new(112, 26, 62), Vector3.new(cx, 14, cz), Color3.fromRGB(232, 236, 240), Enum.Material.Concrete, true)
+	makePart("UnifespFaixa", Vector3.new(114, 4.5, 64), Vector3.new(cx, 25, cz), Color3.fromRGB(48, 132, 82), Enum.Material.Metal, false)
+	local s = makePart("LetreiroUnifesp", Vector3.new(74, 5.2, 1.0), Vector3.new(cx + 56.6, 18, cz), Color3.fromRGB(38, 112, 68), Enum.Material.SmoothPlastic, false)
+	addSignText(s, Enum.NormalId.Right, "UNIFESP • CAMPUS OSASCO")
+	addSignText(s, Enum.NormalId.Left, "UNIFESP • CAMPUS OSASCO")
+	buildingCount += 1
+end
+
+-- 1c. MercadoCar Osasco (195, -265)
+do
+	local cx, cz = 225, -245
+	reserve(cx, cz, 72)
+	makePart("MercadoCarCorpo", Vector3.new(94, 22, 48), Vector3.new(cx, 12, cz), Color3.fromRGB(32, 84, 178), Enum.Material.Concrete, true)
+	makePart("MercadoCarFaixa", Vector3.new(96, 4.2, 50), Vector3.new(cx, 21.5, cz), Color3.fromRGB(248, 204, 38), Enum.Material.Metal, false)
+	local s = makePart("LetreiroMercadoCar", Vector3.new(66, 5.0, 1.0), Vector3.new(cx, 15.5, cz + 24.6), Color3.fromRGB(32, 84, 178), Enum.Material.SmoothPlastic, false)
+	addSignText(s, Enum.NormalId.Front, "MERCADOCAR OSASCO", Color3.fromRGB(255, 218, 52))
+	addSignText(s, Enum.NormalId.Back, "MERCADOCAR OSASCO", Color3.fromRGB(255, 218, 52))
+	makeParkedCar(cx - 24, cz + 38, 0)
+	makeParkedCar(cx - 8, cz + 38, 0)
+	makeParkedCar(cx + 12, cz + 38, 0)
+	buildingCount += 1
+end
+
+-- 1d. Prefeitura de Osasco (225, 220)
+do
+	local cx, cz = 225, 220
+	reserve(cx, cz, 86)
+	makePart("PracaPrefeitura", Vector3.new(118, 1.1, 108), Vector3.new(cx, 0.55, cz - 14), Color3.fromRGB(204, 200, 192), Enum.Material.Pavement, true)
+	makePart("CorpoPrefeitura", Vector3.new(104, 30, 52), Vector3.new(cx, 16, cz + 14), Color3.fromRGB(238, 240, 244), Enum.Material.Plaster, true)
+	makePart("VidroPrefeitura", Vector3.new(88, 18, 1), Vector3.new(cx, 16, cz - 12.2), Color3.fromRGB(85, 165, 220), Enum.Material.Glass, false)
+	local s = makePart("LetreiroPrefeitura", Vector3.new(64, 5.0, 1.0), Vector3.new(cx, 27, cz - 12.6), Color3.fromRGB(35, 85, 165), Enum.Material.SmoothPlastic, false)
+	addSignText(s, Enum.NormalId.Front, "PREFEITURA DE OSASCO")
+	makePart("EspelhoDagua", Vector3.new(46, 0.6, 16), Vector3.new(cx, 1.35, cz - 38), Color3.fromRGB(70, 175, 228), Enum.Material.Glass, false)
+	makeParkedCar(cx - 38, cz - 58, 90)
+	makeParkedCar(cx + 38, cz - 58, 90)
+	buildingCount += 1
+end
+
+-- 1e. Catedral de Santo Antônio (430, 355) — Torre Campanário de 66 studs!
+do
+	local cx, cz = 430, 355
+	reserve(cx, cz, 94)
+	makePart("PracaCatedral", Vector3.new(136, 1.1, 118), Vector3.new(cx, 0.55, cz), Color3.fromRGB(194, 188, 178), Enum.Material.Cobblestone, true)
+	makePart("NaveCatedral", Vector3.new(62, 28, 70), Vector3.new(cx, 15, cz + 4), Color3.fromRGB(242, 236, 222), Enum.Material.Plaster, true)
+	makeGableRoofCF("TelhadoCatedral", CFrame.new(cx, 29, cz + 4), 66, 74, 11, Color3.fromRGB(78, 84, 96), Enum.Material.Slate)
+	local vitral = makePart("VitralCatedral", Vector3.new(1.0, 11, 11), CFrame.new(cx, 21.5, cz - 31.2) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(255, 208, 92), Enum.Material.Neon, false)
+	vitral.Shape = Enum.PartType.Cylinder
+	local s = makePart("LetreiroCatedral", Vector3.new(50, 3.8, 0.9), Vector3.new(cx, 11.8, cz - 31.8), Color3.fromRGB(48, 62, 92), Enum.Material.SmoothPlastic, false)
+	addSignText(s, Enum.NormalId.Front, "CATEDRAL DE SANTO ANTÔNIO")
+	local tx, tz = cx + 38, cz - 20
+	makePart("TorreCatedral", Vector3.new(15, 66, 15), Vector3.new(tx, 34, tz), Color3.fromRGB(242, 236, 222), Enum.Material.Plaster, true)
+	makePart("SineiraCatedral", Vector3.new(10, 10, 16), Vector3.new(tx, 58, tz), Color3.fromRGB(255, 218, 128), Enum.Material.Neon, false)
+	makePart("CruzVertical", Vector3.new(1.8, 11, 1.8), Vector3.new(tx, 73, tz), Color3.fromRGB(255, 210, 58), Enum.Material.Neon, false)
+	makePart("CruzHorizontal", Vector3.new(7.5, 1.8, 1.8), Vector3.new(tx, 75, tz), Color3.fromRGB(255, 210, 58), Enum.Material.Neon, false)
+	placeTree(cx - 48, cz - 28, 0.95, false)
+	placeTree(cx - 48, cz + 30, 0.95, true)
+	buildingCount += 1
+end
+
+-- 1f. Shopping União de Osasco (1135, 360) — pátio aberto em (1015, 360) para Drift!
+do
+	local cx, cz = 1135, 360
+	reserve(cx, cz, 106)
+	makePart("CorpoShopping", Vector3.new(136, 34, 96), Vector3.new(cx, 18, cz), Color3.fromRGB(236, 238, 242), Enum.Material.Concrete, true)
+	makePart("PlatibandaShopping", Vector3.new(140, 3.2, 100), Vector3.new(cx, 36.6, cz), Color3.fromRGB(36, 88, 178), Enum.Material.Metal, false)
+	makePart("AtrioShopping", Vector3.new(24, 38, 62), Vector3.new(cx - 72, 20, cz), Color3.fromRGB(92, 176, 232), Enum.Material.Glass, true)
+	local s = makePart("LetreiroShopping", Vector3.new(78, 6.2, 1.0), CFrame.new(cx - 84.5, 31.5, cz) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(36, 88, 188), Enum.Material.SmoothPlastic, false)
+	addSignText(s, Enum.NormalId.Front, "SHOPPING UNIÃO • OSASCO")
+	addSignText(s, Enum.NormalId.Back, "SHOPPING UNIÃO • OSASCO")
+	local tot = makePart("TotemShoppingUniao", Vector3.new(12, 50, 4.2), Vector3.new(1055, 26, 290), Color3.fromRGB(36, 88, 188), Enum.Material.Metal, true)
+	addSignText(tot, Enum.NormalId.Front, "SHOPPING\nUNIÃO\nOSASCO", Color3.fromRGB(255, 222, 65))
+	addSignText(tot, Enum.NormalId.Back, "SHOPPING\nUNIÃO\nOSASCO", Color3.fromRGB(255, 222, 65))
+	makeParkedCar(1062, 422, 0)
+	makeParkedCar(1080, 422, 0)
+	makeParkedCar(1098, 422, 0)
+	buildingCount += 1
+end
+
+-- 1g. 3 Postos de Gasolina transitáveis
 local gasBrands = {
-	{ name = "POSTO OSASCÃO 24H", primary = Color3.fromRGB(220, 48, 42), accent = Color3.fromRGB(250, 205, 42) },
-	{ name = "AUTO POSTO AUTONOMISTAS", primary = Color3.fromRGB(28, 118, 205), accent = Color3.fromRGB(245, 190, 38) },
-	{ name = "POSTO CASTELLO EXPRESS", primary = Color3.fromRGB(34, 148, 78), accent = Color3.fromRGB(248, 212, 48) },
+	{ x = -480, z = -155, rotY = 8, name = "POSTO OSASCÃO 24H", primary = Color3.fromRGB(220, 48, 42), accent = Color3.fromRGB(250, 205, 42) },
+	{ x = 445, z = -775, rotY = 6, name = "POSTO CASTELLO EXPRESS", primary = Color3.fromRGB(34, 148, 78), accent = Color3.fromRGB(248, 212, 48) },
+	{ x = 835, z = 340, rotY = 42, name = "AUTO POSTO VILA YARA", primary = Color3.fromRGB(28, 118, 205), accent = Color3.fromRGB(245, 190, 38) },
 }
+for _, gb in ipairs(gasBrands) do
+	reserve(gb.x, gb.z, 54)
+	local cf = CFrame.new(gb.x, 1.0, gb.z) * CFrame.Angles(0, math.rad(gb.rotY), 0)
+	makePart("PatioPosto", Vector3.new(66, 0.22, 44), cf * CFrame.new(0, 0.11, 0), Color3.fromRGB(48, 50, 56), Enum.Material.Asphalt, false)
+	makePart("CoberturaPosto", Vector3.new(54, 2.0, 26), cf * CFrame.new(0, 14.5, 0), Color3.fromRGB(238, 242, 246), Enum.Material.Metal, false)
+	makePart("FaixaPosto", Vector3.new(54.8, 1.4, 26.8), cf * CFrame.new(0, 15.0, 0), gb.primary, Enum.Material.SmoothPlastic, false)
+	local sign = makePart("LetreiroPosto", Vector3.new(46, 2.8, 0.7), cf * CFrame.new(0, 15.1, 13.7), gb.primary, Enum.Material.SmoothPlastic, false)
+	addSignText(sign, Enum.NormalId.Front, gb.name)
+	for _, px in ipairs({ -18, 18 }) do
+		makePart("PilarPosto", Vector3.new(1.8, 13.6, 1.8), cf * CFrame.new(px, 6.8, -7), Color3.fromRGB(232, 236, 242), Enum.Material.Metal, true)
+		makePart("PilarPosto", Vector3.new(1.8, 13.6, 1.8), cf * CFrame.new(px, 6.8, 7), Color3.fromRGB(232, 236, 242), Enum.Material.Metal, true)
+		makePart("BombaCombustivel", Vector3.new(2.2, 4.4, 2.2), cf * CFrame.new(px, 2.6, 0), gb.primary, Enum.Material.Metal, true)
+	end
+	buildingCount += 1
+end
 
+-- 2. Função de checagem geométrica estrita (zero invasão de ruas, rio, trilho ou marcos!)
+local function pointToSegDist(px, pz, ax, az, bx, bz)
+	local abx, abz = bx - ax, bz - az
+	local lenSq = abx * abx + abz * abz
+	local t = lenSq > 0 and math.clamp(((px - ax) * abx + (pz - az) * abz) / lenSq, 0, 1) or 0
+	local cx, cz = ax + abx * t, az + abz * t
+	local dx, dz = px - cx, pz - cz
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+local function isSpotClear(x, z, halfSize)
+	if x - halfSize < LIMITS.minX + 20 or x + halfSize > LIMITS.maxX - 20 or z - halfSize < LIMITS.minZ + 20 or z + halfSize > LIMITS.maxZ - 20 then
+		return false
+	end
+	if math.abs(z - OsascoConfig.GetRiverZ(x)) < halfSize + 72 then
+		return false
+	end
+	if math.abs(z - OsascoConfig.GetCptmZ(x)) < halfSize + 30 then
+		return false
+	end
+	for _, rz in ipairs(reservedZones) do
+		local dx, dz = x - rz.x, z - rz.z
+		if (dx * dx + dz * dz) < (rz.r + halfSize) ^ 2 then
+			return false
+		end
+	end
+	for _, road in ipairs(OsascoConfig.ROADS) do
+		local pts = road.points
+		local minClear = road.width * 0.5 + halfSize + 12
+		for i = 1, #pts - 1 do
+			if pointToSegDist(x, z, pts[i][1], pts[i][2], pts[i + 1][1], pts[i + 1][2]) < minClear then
+				return false
+			end
+		end
+	end
+	for _, sp in ipairs(placedSpots) do
+		local dx, dz = x - sp.x, z - sp.z
+		if (dx * dx + dz * dz) < (sp.r + halfSize + 8) ^ 2 then
+			return false
+		end
+	end
+	return true
+end
+
+-- 3. 5 Estilos Arquitetônicos alinhados ao ângulo real de cada rua curva!
 local wallPalettes = {
-	Color3.fromRGB(236, 224, 202),
-	Color3.fromRGB(222, 228, 236),
-	Color3.fromRGB(240, 212, 192),
-	Color3.fromRGB(212, 230, 220),
-	Color3.fromRGB(232, 218, 228),
-	Color3.fromRGB(238, 228, 190),
-	Color3.fromRGB(214, 218, 224),
-	Color3.fromRGB(232, 202, 178),
+	Color3.fromRGB(236, 224, 202), Color3.fromRGB(222, 228, 236), Color3.fromRGB(240, 212, 192),
+	Color3.fromRGB(212, 230, 220), Color3.fromRGB(232, 218, 228), Color3.fromRGB(238, 228, 190),
 }
+local roofColors = { Color3.fromRGB(162, 72, 44), Color3.fromRGB(142, 62, 38), Color3.fromRGB(174, 84, 48) }
+local shopNames = { "DOGÃO DO ZÉ", "PADARIA PÃO QUENTE", "AÇAÍ DO KM 18", "FARMÁCIA SÓ REMÉDIO", "BARBEARIA RÉGUA", "MERCADINHO PREÇO BOM", "PIZZARIA TURBO", "CAFÉ DO CORRE", "SORVETERIA GELADÃO", "LOJÃO 10", "LANCHONETE X-TUDO" }
+local shopColors = { Color3.fromRGB(215, 52, 44), Color3.fromRGB(42, 118, 178), Color3.fromRGB(115, 45, 155), Color3.fromRGB(42, 148, 108), Color3.fromRGB(228, 108, 32) }
 
-local residentialPalettes = {
-	Color3.fromRGB(240, 228, 204),
-	Color3.fromRGB(235, 208, 182),
-	Color3.fromRGB(208, 224, 235),
-	Color3.fromRGB(238, 214, 202),
-	Color3.fromRGB(220, 228, 214),
-	Color3.fromRGB(228, 226, 220),
-}
+local function buildAlignedBuilding(style, x, z, lookAtX, lookAtZ, w, d)
+	local baseCF = CFrame.lookAt(Vector3.new(x, 1.0, z), Vector3.new(lookAtX, 1.0, lookAtZ))
+	local col = wallPalettes[rng:NextInteger(1, #wallPalettes)]
 
-local roofColors = {
-	Color3.fromRGB(162, 72, 44),
-	Color3.fromRGB(142, 62, 38),
-	Color3.fromRGB(174, 84, 48),
-}
-
-local shopIdx = 0
-local function nextShop()
-	shopIdx = (shopIdx % #shopCatalog) + 1
-	return shopCatalog[shopIdx]
-end
-
-local indIdx = 0
-local function nextInd()
-	indIdx = (indIdx % #industrialCatalog) + 1
-	return industrialCatalog[indIdx]
-end
-
-local buildingCount = 0
-
--- 1. Sobrado / Casa Paulista com telhado de telha cerâmica, quintal, muro e portão
-local function buildSobradoResidencial(cx, cz, sx, sz, frontDirZ)
-	local baseY = 1.0
-	local floors = rng:NextInteger(1, 2)
-	local wallCol = residentialPalettes[rng:NextInteger(1, #residentialPalettes)]
-	local roofCol = roofColors[rng:NextInteger(1, #roofColors)]
-	local wallMat = rng:NextNumber() < 0.35 and Enum.Material.Brick or Enum.Material.Plaster
-
-	-- Quintal gramado + muro baixo frontal + portão metálico
-	makePart("QuintalCasa", Vector3.new(sx - 2, 0.25, sz - 2), Vector3.new(cx, baseY + 0.12, cz), Color3.fromRGB(88, 154, 80), Enum.Material.LeafyGrass, false)
-	local frontEdge = cz + frontDirZ * (sz / 2 - 1.2)
-	local gateW = math.clamp(sx * 0.34, 12, 18)
-	local sideW = (sx - 2 - gateW) / 2
-	if sideW > 2 then
-		makePart("MuroCasa", Vector3.new(sideW, 5.2, 1.0), Vector3.new(cx - (gateW / 2 + sideW / 2), baseY + 2.6, frontEdge), Color3.fromRGB(185, 178, 170), Enum.Material.Brick, true)
-		makePart("MuroCasa", Vector3.new(sideW, 5.2, 1.0), Vector3.new(cx + (gateW / 2 + sideW / 2), baseY + 2.6, frontEdge), Color3.fromRGB(185, 178, 170), Enum.Material.Brick, true)
-	end
-	makePart("PortaoCasa", Vector3.new(gateW, 4.8, 0.45), Vector3.new(cx, baseY + 2.4, frontEdge), Color3.fromRGB(58, 66, 78), Enum.Material.Metal, true)
-
-	-- Corpo da casa recuado do muro
-	local houseW = sx * 0.78
-	local houseD = sz * 0.56
-	local houseH = floors == 1 and 11.5 or 20.5
-	local houseZ = cz - frontDirZ * (sz * 0.10)
-	makePart("CorpoCasa", Vector3.new(houseW, houseH, houseD), Vector3.new(cx, baseY + houseH / 2, houseZ), wallCol, wallMat, true)
-
-	-- Telhado de duas águas em telha cerâmica (WedgeParts)
-	makeGableRoof("TelhadoTelha", cx, houseZ, baseY + houseH, houseW + 2.8, houseD + 2.8, floors == 1 and 5.2 or 6.2, roofCol, Enum.Material.Slate)
-
-	-- Janelas com esquadria branca + porta
-	local faceZ = houseZ + frontDirZ * (houseD / 2 + 0.2)
-	makePart("JanelaCasa", Vector3.new(houseW * 0.36, 4.2, 0.4), Vector3.new(cx - houseW * 0.22, baseY + 6.2, faceZ), Color3.fromRGB(72, 118, 158), Enum.Material.Glass, false)
-	makePart("PortaCasa", Vector3.new(4.2, 7.2, 0.45), Vector3.new(cx + houseW * 0.22, baseY + 3.6, faceZ), Color3.fromRGB(115, 72, 42), Enum.Material.Wood, false)
-	if floors == 2 then
-		makePart("JanelaCasa", Vector3.new(houseW * 0.58, 4.0, 0.4), Vector3.new(cx, baseY + 15.2, faceZ), Color3.fromRGB(72, 118, 158), Enum.Material.Glass, false)
-	end
-
-	-- Caixa d'água azul clássica nos fundos
-	local tank = makePart("CaixaDaguaAzul", Vector3.new(3.2, 3.8, 3.8), Vector3.new(cx - houseW * 0.28, baseY + houseH + 1.8, houseZ - frontDirZ * (houseD * 0.24)), Color3.fromRGB(48, 128, 210), Enum.Material.SmoothPlastic, false, CFrame.Angles(0, 0, math.rad(90)))
-	tank.Shape = Enum.PartType.Cylinder
-	buildingCount += 1
-end
-
--- 2. Galpão Industrial (Altino / Km 18 / Castello Branco)
-local function buildGalpaoIndustrial(cx, cz, sx, sz, frontDirZ)
-	local baseY = 1.0
-	local info = nextInd()
-	local bodyW = sx - 4
-	local bodyD = sz * 0.62
-	local bodyH = rng:NextInteger(19, 25)
-	local bodyZ = cz - frontDirZ * (sz * 0.14)
-
-	-- Pátio frontal asfaltado para caminhões
-	makePart("PatioGalpao", Vector3.new(sx - 2, 0.22, sz * 0.34), Vector3.new(cx, baseY + 0.11, cz + frontDirZ * (sz * 0.32)), Color3.fromRGB(52, 54, 60), Enum.Material.Asphalt, false)
-	makePart("CorpoGalpao", Vector3.new(bodyW, bodyH, bodyD), Vector3.new(cx, baseY + bodyH / 2, bodyZ), Color3.fromRGB(204, 208, 214), Enum.Material.Concrete, true)
-	makePart("FaixaGalpao", Vector3.new(bodyW + 0.8, 3.2, bodyD + 0.8), Vector3.new(cx, baseY + bodyH - 2.4, bodyZ), info.band, Enum.Material.Metal, false)
-
-	-- Telhado metálico inclinado de duas águas
-	makeGableRoof("TelhadoGalpao", cx, bodyZ, baseY + bodyH, bodyW + 2.0, bodyD + 2.0, 5.5, Color3.fromRGB(142, 148, 158), Enum.Material.DiamondPlate)
-
-	-- Portões de doca + letreiro industrial
-	local frontZ = bodyZ + frontDirZ * (bodyD / 2 + 0.3)
-	local frontFace = frontDirZ > 0 and Enum.NormalId.Back or Enum.NormalId.Front
-	for _, ox in ipairs({ -bodyW * 0.28, bodyW * 0.22 }) do
-		makePart("DocaGalpao", Vector3.new(10.5, 9.5, 0.5), Vector3.new(cx + ox, baseY + 4.75, frontZ), Color3.fromRGB(64, 70, 80), Enum.Material.Metal, false)
-	end
-	local sign = makePart("LetreiroGalpao", Vector3.new(math.min(bodyW - 6, 46), 4.0, 0.65), Vector3.new(cx, baseY + bodyH - 6.8, frontZ), info.band, Enum.Material.SmoothPlastic, false)
-	addSignText(sign, frontFace, info.name)
-	buildingCount += 1
-end
-
--- 3. Posto de Gasolina completo e transitável (carro entra debaixo da cobertura!)
-local function buildPostoGasolina(cx, cz, sx, sz, frontDirZ, brandIdx)
-	local baseY = 1.0
-	local brand = gasBrands[brandIdx] or gasBrands[1]
-	local frontFace = frontDirZ > 0 and Enum.NormalId.Back or Enum.NormalId.Front
-
-	-- Pátio amplo de asfalto aberto para entrar de carro
-	makePart("PatioPosto", Vector3.new(sx - 2, 0.22, sz - 2), Vector3.new(cx, baseY + 0.11, cz), Color3.fromRGB(48, 50, 56), Enum.Material.Asphalt, false)
-
-	-- Loja de conveniência recuada
-	local convZ = cz - frontDirZ * (sz * 0.28)
-	local convW = math.min(sx * 0.72, 68)
-	makePart("ConvenienciaPosto", Vector3.new(convW, 11.5, 22), Vector3.new(cx, baseY + 5.75, convZ), Color3.fromRGB(238, 240, 244), Enum.Material.Concrete, true)
-	makePart("VitrinePosto", Vector3.new(convW - 10, 6.2, 0.5), Vector3.new(cx, baseY + 4.2, convZ + frontDirZ * 11.2), Color3.fromRGB(108, 186, 228), Enum.Material.Glass, false)
-	local cSign = makePart("LetreiroConv", Vector3.new(convW - 6, 3.0, 0.6), Vector3.new(cx, baseY + 9.8, convZ + frontDirZ * 11.3), brand.primary, Enum.Material.SmoothPlastic, false)
-	addSignText(cSign, frontFace, "CONVENIÊNCIA 24H")
-
-	-- Cobertura alta transitável (vão livre de 13.5 studs para qualquer carro/ônibus!)
-	local canZ = cz + frontDirZ * (sz * 0.14)
-	local canW = math.min(sx * 0.82, 74)
-	local canD = 34
-	makePart("CoberturaPosto", Vector3.new(canW, 2.2, canD), Vector3.new(cx, baseY + 14.6, canZ), Color3.fromRGB(238, 242, 246), Enum.Material.Metal, false)
-	makePart("FaixaPosto", Vector3.new(canW + 0.6, 1.4, canD + 0.6), Vector3.new(cx, baseY + 15.1, canZ), brand.primary, Enum.Material.SmoothPlastic, false)
-	makePart("FrisoPosto", Vector3.new(canW + 0.9, 0.55, canD + 0.9), Vector3.new(cx, baseY + 13.8, canZ), brand.accent, Enum.Material.Neon, false)
-	local pSign = makePart("LetreiroPosto", Vector3.new(canW - 8, 3.0, 0.7), Vector3.new(cx, baseY + 15.2, canZ + frontDirZ * (canD / 2 + 0.6)), brand.primary, Enum.Material.SmoothPlastic, false)
-	addSignText(pSign, frontFace, brand.name)
-
-	-- 4 pilares + 2 ilhas de bombas (com corredor central bem largo!)
-	for _, px in ipairs({ -canW * 0.34, canW * 0.34 }) do
-		makePart("PilarPosto", Vector3.new(1.8, 13.6, 1.8), Vector3.new(cx + px, baseY + 6.8, canZ - 10), Color3.fromRGB(232, 236, 242), Enum.Material.Metal, true)
-		makePart("PilarPosto", Vector3.new(1.8, 13.6, 1.8), Vector3.new(cx + px, baseY + 6.8, canZ + 10), Color3.fromRGB(232, 236, 242), Enum.Material.Metal, true)
-		makePart("IlhaBomba", Vector3.new(3.4, 0.6, 16), Vector3.new(cx + px, baseY + 0.3, canZ), Color3.fromRGB(190, 194, 200), Enum.Material.Concrete, false)
-		makePart("BombaCombustivel", Vector3.new(2.2, 4.6, 2.2), Vector3.new(cx + px, baseY + 2.9, canZ), brand.primary, Enum.Material.Metal, true)
-	end
-
-	-- Totem de preços na calçada
-	local totZ = cz + frontDirZ * (sz / 2 - 4)
-	local tot = makePart("TotemPosto", Vector3.new(6.8, 14, 1.4), Vector3.new(cx + sx * 0.36, baseY + 7.0, totZ), brand.primary, Enum.Material.SmoothPlastic, true)
-	addSignText(tot, frontFace, "GASOLINA\nR$ 5,79", brand.accent)
-	buildingCount += 1
-end
-
--- 4. Torre Residencial Moderna com base ajardinada e sacadas de vidro
-local function buildTorreResidencial(cx, cz, sx, sz, floors, frontDirZ)
-	local baseY = 1.0
-	local floorH = 11.5
-	local totalH = 14 + (floors - 1) * floorH
-	local wallCol = wallPalettes[rng:NextInteger(1, #wallPalettes)]
-	local accentCol = Color3.fromRGB(68, 76, 92)
-
-	-- Base ajardinada com recuo moderno
-	makePart("JardimTorre", Vector3.new(sx - 2, 0.25, sz - 2), Vector3.new(cx, baseY + 0.12, cz), Color3.fromRGB(84, 152, 78), Enum.Material.LeafyGrass, false)
-	local tW = sx * 0.72
-	local tD = sz * 0.68
-	makePart("TorreCorpo", Vector3.new(tW, totalH, tD), Vector3.new(cx, baseY + totalH / 2, cz), wallCol, Enum.Material.Plaster, true)
-	makePart("TorreMoldura", Vector3.new(tW + 1.2, 2.2, tD + 1.2), Vector3.new(cx, baseY + totalH + 1.1, cz), accentCol, Enum.Material.Concrete, false)
-	makePart("TorreTopo", Vector3.new(tW * 0.42, 7.5, tD * 0.42), Vector3.new(cx, baseY + totalH + 5.0, cz), accentCol, Enum.Material.Concrete, false)
-
-	local fZ = cz + frontDirZ * (tD / 2)
-	local bZ = cz - frontDirZ * (tD / 2)
-	local step = floors >= 7 and 2 or 1
-	for f = 2, floors, step do
-		local fy = baseY + 14 + (f - 2) * floorH + 4.5
-		makePart("JanelaTorre", Vector3.new(tW * 0.82, step == 2 and 5.6 or 4.2, 0.4), Vector3.new(cx, fy, fZ + frontDirZ * 0.2), Color3.fromRGB(70, 118, 162), Enum.Material.Glass, false)
-		makePart("JanelaTorre", Vector3.new(tW * 0.82, step == 2 and 5.6 or 4.2, 0.4), Vector3.new(cx, fy, bZ - frontDirZ * 0.2), Color3.fromRGB(70, 118, 162), Enum.Material.Glass, false)
-		-- Sacada moderna com guarda-corpo de vidro azulado
-		makePart("SacadaPiso", Vector3.new(tW * 0.56, 0.7, 3.0), Vector3.new(cx, fy - 2.4, fZ + frontDirZ * 1.5), Color3.fromRGB(220, 224, 230), Enum.Material.Concrete, false)
-		makePart("SacadaVidro", Vector3.new(tW * 0.56, 2.2, 0.3), Vector3.new(cx, fy - 1.1, fZ + frontDirZ * 2.9), Color3.fromRGB(115, 190, 235), Enum.Material.Glass, false)
-	end
-	buildingCount += 1
-end
-
--- 5. Comércio Paulista Variado (1 a 3 andares com texturas reais)
-local function buildComercioBairro(cx, cz, sx, sz, floors, frontDirZ)
-	local baseY = 1.0
-	local totalH = 14 + (floors - 1) * 11
-	local wallCol = wallPalettes[rng:NextInteger(1, #wallPalettes)]
-	local matChoice = rng:NextNumber() < 0.35 and Enum.Material.Brick or Enum.Material.Plaster
-	local trimCol = Color3.new(math.clamp(wallCol.R * 0.74, 0, 1), math.clamp(wallCol.G * 0.74, 0, 1), math.clamp(wallCol.B * 0.74, 0, 1))
-	local shop = nextShop()
-
-	makePart("CorpoPredio", Vector3.new(sx, totalH, sz), Vector3.new(cx, baseY + totalH / 2, cz), wallCol, matChoice, true)
-	makePart("Platibanda", Vector3.new(sx + 1.0, 1.8, sz + 1.0), Vector3.new(cx, baseY + totalH + 0.9, cz), trimCol, Enum.Material.Concrete, false)
-
-	local frontZ = cz + frontDirZ * (sz / 2)
-	local frontFace = frontDirZ > 0 and Enum.NormalId.Back or Enum.NormalId.Front
-	local vitrineW = math.clamp(sx * 0.56, 10, sx - 8)
-	makePart("Vitrine", Vector3.new(vitrineW, 7.6, 0.5), Vector3.new(cx - 3.3, baseY + 4.6, frontZ + frontDirZ * 0.25), Color3.fromRGB(108, 182, 224), Enum.Material.Glass, false)
-	makePart("Porta", Vector3.new(4.6, 8.2, 0.5), Vector3.new(cx + vitrineW / 2 + 1, baseY + 4.1, frontZ + frontDirZ * 0.25), Color3.fromRGB(62, 68, 82), Enum.Material.Metal, false)
-	makePart("Toldo", Vector3.new(math.clamp(sx - 3, 12, sx), 0.75, 2.8), Vector3.new(cx, baseY + 10.0, frontZ + frontDirZ * 1.4), shop.awning, Enum.Material.SmoothPlastic, false, CFrame.Angles(math.rad(frontDirZ * 14), 0, 0))
-	local signBoard = makePart("Letreiro", Vector3.new(math.clamp(sx - 4, 14, 42), 3.8, 0.65), Vector3.new(cx, baseY + 12.8, frontZ + frontDirZ * 0.35), shop.color, Enum.Material.SmoothPlastic, false)
-	addSignText(signBoard, frontFace, shop.name)
-
-	for f = 2, floors do
-		local fy = baseY + 14 + (f - 2) * 11 + 5.2
-		makePart("Janela", Vector3.new(math.max(sx - 8, 10), 4.2, 0.4), Vector3.new(cx, fy, frontZ + frontDirZ * 0.2), Color3.fromRGB(64, 96, 134), Enum.Material.Glass, false)
-	end
-	buildingCount += 1
-end
-
--- 6. Pracinha Arborizada de Bairro (respiro urbano com árvores 3D)
-local function buildPracinhaBairro(cx, cz, sx, sz)
-	local baseY = 1.0
-	makePart("PracinhaChao", Vector3.new(sx - 2, 0.3, sz - 2), Vector3.new(cx, baseY + 0.15, cz), Color3.fromRGB(178, 174, 166), Enum.Material.Cobblestone, false)
-	makePart("CanteiroPracinha", Vector3.new(sx * 0.56, 0.55, sz * 0.52), Vector3.new(cx, baseY + 0.28, cz), Color3.fromRGB(82, 152, 74), Enum.Material.LeafyGrass, false)
-	for _, bx in ipairs({ -sx * 0.22, sx * 0.22 }) do
-		makePart("BancoPraca", Vector3.new(6.5, 1.3, 1.8), Vector3.new(cx + bx, baseY + 0.85, cz - sz * 0.34), Color3.fromRGB(132, 86, 48), Enum.Material.WoodPlanks, true)
-		makePart("BancoPraca", Vector3.new(6.5, 1.3, 1.8), Vector3.new(cx + bx, baseY + 0.85, cz + sz * 0.34), Color3.fromRGB(132, 86, 48), Enum.Material.WoodPlanks, true)
-	end
-	makePart("PostePraca", Vector3.new(0.7, 13, 0.7), Vector3.new(cx, baseY + 6.5, cz), Color3.fromRGB(68, 72, 80), Enum.Material.Metal, false)
-	makePart("GloboPraca", Vector3.new(1.8, 1.8, 1.8), Vector3.new(cx, baseY + 13.5, cz), Color3.fromRGB(255, 244, 204), Enum.Material.Neon, false)
-	placeTree(cx - sx * 0.16, cz, 0.95, false)
-	placeTree(cx + sx * 0.16, cz, 0.90, true)
-end
-
-local function buildLot(col, row, cx, cz, w, d, frontDirZ, slotIdx)
-	if plazaBlocks[string.format("%d,%d", col.id, row.id)] and slotIdx == 1 then
-		buildPracinhaBairro(cx, cz, w, d)
-		return
-	end
-	if col.district == "Km18" then
-		if row.id == 1 or row.id == 4 then
-			if slotIdx == 0 then
-				buildGalpaoIndustrial(cx, cz, w, d, frontDirZ)
-			else
-				buildSobradoResidencial(cx, cz, w, d, frontDirZ)
-			end
-		elseif row.id == 2 then
-			buildComercioBairro(cx, cz, w, d, rng:NextInteger(1, 3), frontDirZ)
-		else
-			buildSobradoResidencial(cx, cz, w, d, frontDirZ)
+	if style == "sobrado" then
+		local h = rng:NextNumber() < 0.5 and 11.5 or 19.5
+		makePart("CorpoCasa", Vector3.new(w, h, d), baseCF * CFrame.new(0, h / 2, 0), col, Enum.Material.Plaster, true)
+		makeGableRoofCF("TelhadoTelha", baseCF * CFrame.new(0, h, 0), w + 2.4, d + 2.4, 5.2, roofColors[rng:NextInteger(1, #roofColors)], Enum.Material.Slate)
+		makePart("JanelaCasa", Vector3.new(w * 0.5, 4.0, 0.4), baseCF * CFrame.new(0, 6.2, -d / 2 - 0.2), Color3.fromRGB(72, 118, 158), Enum.Material.Glass, false)
+	elseif style == "galpao" then
+		local h = rng:NextInteger(18, 24)
+		local band = shopColors[rng:NextInteger(1, #shopColors)]
+		makePart("CorpoGalpao", Vector3.new(w, h, d), baseCF * CFrame.new(0, h / 2, 0), Color3.fromRGB(204, 208, 214), Enum.Material.Concrete, true)
+		makePart("FaixaGalpao", Vector3.new(w + 0.8, 3.0, d + 0.8), baseCF * CFrame.new(0, h - 2.2, 0), band, Enum.Material.Metal, false)
+		makeGableRoofCF("TelhadoGalpao", baseCF * CFrame.new(0, h, 0), w + 1.8, d + 1.8, 5.0, Color3.fromRGB(142, 148, 158), Enum.Material.DiamondPlate)
+	elseif style == "torre" then
+		local floors = rng:NextInteger(5, 9)
+		local h = 14 + (floors - 1) * 11
+		makePart("TorreCorpo", Vector3.new(w * 0.86, h, d * 0.86), baseCF * CFrame.new(0, h / 2, 0), col, Enum.Material.Plaster, true)
+		makePart("TorreTopo", Vector3.new(w * 0.42, 6.5, d * 0.42), baseCF * CFrame.new(0, h + 3.25, 0), Color3.fromRGB(64, 72, 86), Enum.Material.Concrete, false)
+		for f = 2, floors, 2 do
+			local fy = 14 + (f - 2) * 11 + 4
+			makePart("JanelaTorre", Vector3.new(w * 0.72, 5.0, 0.4), baseCF * CFrame.new(0, fy, -d * 0.43 - 0.2), Color3.fromRGB(70, 118, 162), Enum.Material.Glass, false)
+			makePart("SacadaVidro", Vector3.new(w * 0.5, 2.0, 2.2), baseCF * CFrame.new(0, fy - 1.2, -d * 0.43 - 1.1), Color3.fromRGB(115, 190, 235), Enum.Material.Glass, false)
 		end
-	elseif col.district == "BelaVista" then
-		if row.id == 1 or row.id == 2 then
-			if slotIdx == 1 then
-				buildTorreResidencial(cx, cz, w, d, rng:NextInteger(4, 7), frontDirZ)
-			else
-				buildComercioBairro(cx, cz, w, d, rng:NextInteger(2, 3), frontDirZ)
-			end
-		else
-			buildSobradoResidencial(cx, cz, w, d, frontDirZ)
-		end
-	elseif col.district == "Centro" then
-		if row.id == 1 or row.id == 2 then
-			if slotIdx == 1 then
-				buildTorreResidencial(cx, cz, w, d, rng:NextInteger(5, 8), frontDirZ)
-			else
-				buildComercioBairro(cx, cz, w, d, rng:NextInteger(2, 3), frontDirZ)
-			end
-		elseif row.id == 3 then
-			buildComercioBairro(cx, cz, w, d, rng:NextInteger(1, 3), frontDirZ)
-		else
-			buildSobradoResidencial(cx, cz, w, d, frontDirZ)
-		end
-	else -- VilaYara / Altino / Rocha
-		if row.id == 1 or row.id == 4 then
-			if slotIdx ~= 1 then
-				buildGalpaoIndustrial(cx, cz, w, d, frontDirZ)
-			else
-				buildComercioBairro(cx, cz, w, d, 2, frontDirZ)
-			end
-		elseif row.id == 2 or row.id == 3 then
-			buildTorreResidencial(cx, cz, w, d, rng:NextInteger(5, 9), frontDirZ)
-		else
-			buildSobradoResidencial(cx, cz, w, d, frontDirZ)
-		end
+	elseif style == "pracinha" then
+		makePart("PracinhaChao", Vector3.new(w, 0.3, d), baseCF * CFrame.new(0, 0.15, 0), Color3.fromRGB(178, 174, 166), Enum.Material.Cobblestone, false)
+		makePart("CanteiroPracinha", Vector3.new(w * 0.6, 0.55, d * 0.6), baseCF * CFrame.new(0, 0.28, 0), Color3.fromRGB(82, 152, 74), Enum.Material.LeafyGrass, false)
+		placeTree(x, z, 0.95, rng:NextNumber() < 0.4)
+	else
+		local h = rng:NextInteger(15, 26)
+		local sCol = shopColors[rng:NextInteger(1, #shopColors)]
+		makePart("CorpoPredio", Vector3.new(w, h, d), baseCF * CFrame.new(0, h / 2, 0), col, Enum.Material.Plaster, true)
+		makePart("Vitrine", Vector3.new(w * 0.68, 7.2, 0.45), baseCF * CFrame.new(0, 4.4, -d / 2 - 0.25), Color3.fromRGB(108, 182, 224), Enum.Material.Glass, false)
+		local sign = makePart("Letreiro", Vector3.new(w * 0.84, 3.6, 0.6), baseCF * CFrame.new(0, 12.2, -d / 2 - 0.35), sCol, Enum.Material.SmoothPlastic, false)
+		addSignText(sign, Enum.NormalId.Front, shopNames[rng:NextInteger(1, #shopNames)])
 	end
+	buildingCount += 1
 end
 
-for _, col in ipairs(colDefs) do
-	local availW = col.x2 - col.x1
-	for _, row in ipairs(rowDefs) do
-		local key = string.format("%d,%d", col.id, row.id)
-		local special = specialBlocks[key]
-		local gasBrand = gasStationBlocks[key]
-
-		if gasBrand then
-			local availD = row.z2 - row.z1
-			local cz = (row.z1 + row.z2) / 2
-			local stationW = availW * 0.56
-			local sideW = availW - stationW - 10
-			buildPostoGasolina(col.x1 + stationW / 2, cz, stationW, availD - 6, row.frontZ, gasBrand)
-			buildComercioBairro(col.x2 - sideW / 2, cz, sideW, availD - 16, 2, row.frontZ)
-
-		elseif not special then
-			local availD = row.z2 - row.z1
-			local cz = (row.z1 + row.z2) / 2
-			local gapX, gapZ = 10, 10
-
-			if availD >= 135 and not row.isZN then
-				local frontD = math.floor((availD - gapZ) * 0.48)
-				local backD = availD - gapZ - frontD
-				local frontCz = row.frontZ > 0 and (row.z2 - frontD / 2) or (row.z1 + frontD / 2)
-				local backCz = row.frontZ > 0 and (row.z1 + backD / 2) or (row.z2 - backD / 2)
-				local colsCount = 3
-				local w = (availW - gapX * (colsCount - 1)) / colsCount
-				for i = 0, colsCount - 1 do
-					local cx = col.x1 + w / 2 + i * (w + gapX)
-					buildLot(col, row, cx, frontCz, w, frontD - 4, row.frontZ, i)
-					buildLot(col, row, cx, backCz, w, backD - 4, -row.frontZ, i)
-				end
-			else
-				local colsCount = 3
-				local w = (availW - gapX * (colsCount - 1)) / colsCount
-				for i = 0, colsCount - 1 do
-					local cx = col.x1 + w / 2 + i * (w + gapX)
-					local d = row.isZN and math.min(availD - 18, 108) or (availD - 6)
-					buildLot(col, row, cx, cz, w, d, row.frontZ, i)
+local styleCounts = 0
+local MAX_ORGANIC = 112
+for _, road in ipairs(OsascoConfig.ROADS) do
+	if road.id ~= "Rodoanel_SP021" then
+		local pts = road.points
+		for i = 1, #pts - 1 do
+			local ax, az = pts[i][1], pts[i][2]
+			local bx, bz = pts[i + 1][1], pts[i + 1][2]
+			local dx, dz = bx - ax, bz - az
+			local len = math.sqrt(dx * dx + dz * dz)
+			if len >= 120 then
+				local ux, uz = dx / len, dz / len
+				local nx, nz = -uz, ux
+				local step = 88
+				local steps = math.floor(len / step)
+				for s = 1, steps do
+					if styleCounts >= MAX_ORGANIC then break end
+					local t = (s - 0.5) / steps
+					local rx, rz = ax + dx * t, az + dz * t
+					for _, side in ipairs({ -1, 1 }) do
+						if styleCounts >= MAX_ORGANIC then break end
+						if road.id == "CastelloBranco_SP280" and side == 1 then
+							-- Pula lado sul da Castello (perto do rio)
+						else
+							local bw = rng:NextInteger(44, 58)
+							local bd = rng:NextInteger(36, 48)
+							local offset = road.width * 0.5 + bd * 0.5 + 18
+							local px = rx + nx * side * offset
+							local pz = rz + nz * side * offset
+							local rad = math.max(bw, bd) * 0.56
+							if isSpotClear(px, pz, rad) then
+								local style = "comercio"
+								if road.id == "CastelloBranco_SP280" or px < -600 then
+									style = rng:NextNumber() < 0.55 and "galpao" or "sobrado"
+								elseif px > 680 and pz > 0 then
+									style = rng:NextNumber() < 0.65 and "torre" or "comercio"
+								elseif road.id == "Av_Eucalipto_DasFlores" or road.id == "Av_Hildebrando_Feijo" then
+									local r = rng:NextNumber()
+									style = r < 0.14 and "pracinha" or (r < 0.72 and "sobrado" or "comercio")
+								elseif road.id == "Av_Autonomistas" or road.id == "Corredor_Central" then
+									style = rng:NextNumber() < 0.35 and "torre" or "comercio"
+								end
+								buildAlignedBuilding(style, px, pz, rx, rz, bw, bd)
+								table.insert(placedSpots, { x = px, z = pz, r = rad })
+								styleCounts += 1
+							end
+						end
+					end
 				end
 			end
-
-		elseif special == "QuartelQuitauna" then
-			-- Quartel de Quitaúna (2º BIL) — Pátio de Formatura, Heliponto, Portal e Pavilhão Histórico
-			local cx, cz = -900, 155
-			makePart("PatioQuartel", Vector3.new(206, 1.0, 136), Vector3.new(cx, 0.5, cz), Color3.fromRGB(184, 184, 178), Enum.Material.Concrete, true)
-			-- Heliponto nos fundos do pátio
-			local heliPad = makePart("HelipontoQuartel", Vector3.new(0.25, 28, 28), Vector3.new(cx + 68, 1.08, cz - 14), Color3.fromRGB(54, 58, 66), Enum.Material.Asphalt, false, CFrame.Angles(0, 0, math.rad(90)))
-			heliPad.Shape = Enum.PartType.Cylinder
-			makePart("HelipontoH1", Vector3.new(1.8, 0.28, 12), Vector3.new(cx + 63, 1.12, cz - 14), Color3.fromRGB(250, 220, 65), Enum.Material.SmoothPlastic, false)
-			makePart("HelipontoH2", Vector3.new(1.8, 0.28, 12), Vector3.new(cx + 73, 1.12, cz - 14), Color3.fromRGB(250, 220, 65), Enum.Material.SmoothPlastic, false)
-			makePart("HelipontoH3", Vector3.new(10, 0.28, 1.8), Vector3.new(cx + 68, 1.12, cz - 14), Color3.fromRGB(250, 220, 65), Enum.Material.SmoothPlastic, false)
-			-- Muro perimetral verde-oliva e creme com entrada aberta na Av. dos Autonomistas
-			makePart("MuroQuartelE", Vector3.new(2.2, 6.5, 134), Vector3.new(cx - 102, 4.25, cz), Color3.fromRGB(82, 98, 64), Enum.Material.Concrete, true)
-			makePart("MuroQuartelD", Vector3.new(2.2, 6.5, 134), Vector3.new(cx + 102, 4.25, cz), Color3.fromRGB(82, 98, 64), Enum.Material.Concrete, true)
-			makePart("MuroQuartelFE", Vector3.new(72, 6.5, 2.2), Vector3.new(cx - 66, 4.25, 88), Color3.fromRGB(228, 224, 206), Enum.Material.Concrete, true)
-			makePart("MuroQuartelFD", Vector3.new(72, 6.5, 2.2), Vector3.new(cx + 66, 4.25, 88), Color3.fromRGB(228, 224, 206), Enum.Material.Concrete, true)
-			-- Portal de Entrada em arco aberto
-			makePart("PortalQuartelP1", Vector3.new(5.5, 18, 5.5), Vector3.new(cx - 28, 10, 88), Color3.fromRGB(234, 230, 212), Enum.Material.Plaster, true)
-			makePart("PortalQuartelP2", Vector3.new(5.5, 18, 5.5), Vector3.new(cx + 28, 10, 88), Color3.fromRGB(234, 230, 212), Enum.Material.Plaster, true)
-			local portalTop = makePart("PortalQuartel", Vector3.new(64, 5.8, 6.2), Vector3.new(cx, 19.5, 88), Color3.fromRGB(64, 86, 52), Enum.Material.Concrete, false)
-			addSignText(portalTop, Enum.NormalId.Front, "QUARTEL DE QUITAÚNA • 2º BIL")
-			addSignText(portalTop, Enum.NormalId.Back, "QUARTEL DE QUITAÚNA • 2º BIL")
-			makePart("GuaritaQuartel", Vector3.new(7, 8, 7), Vector3.new(cx - 38, 5, 96), Color3.fromRGB(78, 96, 62), Enum.Material.Concrete, true)
-			-- 3 mastros com Bandeira do Brasil estilizada
-			for i, mx in ipairs({ -16, 0, 16 }) do
-				makePart("MastroQuartel", Vector3.new(0.6, 22, 0.6), Vector3.new(cx + mx, 12, 130), Color3.fromRGB(220, 224, 230), Enum.Material.Metal, false)
-				if i == 2 then
-					makePart("BandeiraBR_Verde", Vector3.new(9.5, 5.6, 0.2), Vector3.new(cx + mx + 5, 20.2, 130), Color3.fromRGB(36, 148, 68), Enum.Material.SmoothPlastic, false)
-					makePart("BandeiraBR_Amarelo", Vector3.new(5.2, 3.2, 0.25), Vector3.new(cx + mx + 5, 20.2, 130), Color3.fromRGB(250, 212, 42), Enum.Material.SmoothPlastic, false, CFrame.Angles(0, 0, math.rad(15)))
-					makePart("BandeiraBR_Azul", Vector3.new(2.4, 2.4, 0.3), Vector3.new(cx + mx + 5, 20.2, 130), Color3.fromRGB(32, 72, 168), Enum.Material.SmoothPlastic, false)
-				end
-			end
-			-- Pavilhão histórico do Comando recuado
-			makePart("PavilhaoQuartel", Vector3.new(136, 20, 44), Vector3.new(cx, 11, 188), Color3.fromRGB(238, 232, 212), Enum.Material.Plaster, true)
-			makePart("FrisoQuartel", Vector3.new(137, 2.6, 45), Vector3.new(cx, 20.2, 188), Color3.fromRGB(68, 92, 54), Enum.Material.Concrete, false)
-			makeGableRoof("TelhadoQuartel", cx, 188, 21, 140, 48, 7.5, Color3.fromRGB(158, 72, 44), Enum.Material.Slate)
-			for i = -3, 3 do
-				makePart("ColunaQuartel", Vector3.new(1.8, 17, 1.8), Vector3.new(cx + i * 18, 9.5, 164), Color3.fromRGB(242, 242, 242), Enum.Material.Plaster, false)
-			end
-			buildingCount += 1
-
-		elseif special == "CatedralOsasco" then
-			-- Catedral de Santo Antônio — Praça, Nave, Colunata, Vitral e Torre Campanário de 66 studs!
-			local cx, cz = -340, 155
-			makePart("PracaCatedral", Vector3.new(208, 1.1, 136), Vector3.new(cx, 0.55, cz), Color3.fromRGB(194, 188, 178), Enum.Material.Cobblestone, true)
-			for _, sx in ipairs({ -78, 78 }) do
-				makePart("CanteiroCatedral", Vector3.new(36, 0.45, 96), Vector3.new(cx + sx, 1.25, cz + 6), Color3.fromRGB(82, 154, 76), Enum.Material.LeafyGrass, false)
-				placeTree(cx + sx, cz - 24, 1.0, false)
-				placeTree(cx + sx, cz + 26, 0.95, true)
-			end
-			-- Nave principal com telhado escuro inclinado e escadaria
-			makePart("EscadariaCatedral", Vector3.new(48, 2.0, 12), Vector3.new(cx, 2.0, cz - 42), Color3.fromRGB(214, 212, 206), Enum.Material.Concrete, true)
-			makePart("NaveCatedral", Vector3.new(68, 28, 76), Vector3.new(cx, 15, cz + 2), Color3.fromRGB(242, 236, 222), Enum.Material.Plaster, true)
-			makeGableRoof("TelhadoCatedral", cx, cz + 2, 29, 72, 80, 11.5, Color3.fromRGB(78, 84, 96), Enum.Material.Slate)
-			-- 4 colunas clássicas + rosácea/vitral iluminado na fachada voltada p/ Autonomistas
-			for _, px in ipairs({ -22, -8, 8, 22 }) do
-				makePart("ColunaCatedral", Vector3.new(2.8, 26, 2.8), Vector3.new(cx + px, 14, cz - 37.5), Color3.fromRGB(246, 242, 232), Enum.Material.Plaster, false)
-			end
-			local vitral = makePart("VitralCatedral", Vector3.new(1.0, 12, 12), Vector3.new(cx, 21.5, cz - 36.2), Color3.fromRGB(255, 208, 92), Enum.Material.Neon, false, CFrame.Angles(0, math.rad(90), 0))
-			vitral.Shape = Enum.PartType.Cylinder
-			local catSign = makePart("LetreiroCatedral", Vector3.new(54, 4.0, 0.9), Vector3.new(cx, 11.8, cz - 38.2), Color3.fromRGB(48, 62, 92), Enum.Material.SmoothPlastic, false)
-			addSignText(catSign, Enum.NormalId.Front, "CATEDRAL DE SANTO ANTÔNIO")
-			-- Torre Campanário icônica de 66 studs + Cruz Dourada no skyline!
-			local tx, tz = cx + 42, cz - 24
-			makePart("TorreCatedral", Vector3.new(16, 66, 16), Vector3.new(tx, 34, tz), Color3.fromRGB(242, 236, 222), Enum.Material.Plaster, true)
-			makePart("SineiraCatedral", Vector3.new(11, 10, 17), Vector3.new(tx, 58, tz), Color3.fromRGB(255, 218, 128), Enum.Material.Neon, false)
-			makePart("CúpulaCatedral", Vector3.new(17.5, 4.5, 17.5), Vector3.new(tx, 68, tz), Color3.fromRGB(78, 84, 96), Enum.Material.Metal, false)
-			makePart("CruzVertical", Vector3.new(1.8, 11, 1.8), Vector3.new(tx, 75.5, tz), Color3.fromRGB(255, 210, 58), Enum.Material.Neon, false)
-			makePart("CruzHorizontal", Vector3.new(7.5, 1.8, 1.8), Vector3.new(tx, 77.5, tz), Color3.fromRGB(255, 210, 58), Enum.Material.Neon, false)
-			buildingCount += 1
-
-		elseif special == "Prefeitura" then
-			local cx, cz = -60, 165
-			makePart("PracaPrefeitura", Vector3.new(200, 1.2, 130), Vector3.new(-60, 0.7, 155.5), Color3.fromRGB(206, 202, 192), Enum.Material.Pavement, true)
-			makePart("CorpoPrefeitura", Vector3.new(130, 32, 58), Vector3.new(cx, 17, cz), Color3.fromRGB(238, 240, 244), Enum.Material.Plaster, true)
-			makePart("VidroPrefeitura", Vector3.new(112, 20, 1), Vector3.new(cx, 17, cz - 29.3), Color3.fromRGB(85, 165, 220), Enum.Material.Glass, false)
-			makePart("MarquisePrefeitura", Vector3.new(72, 2, 10), Vector3.new(cx, 9, cz - 34), Color3.fromRGB(45, 95, 175), Enum.Material.Metal, false)
-			local pSign = makePart("LetreiroPrefeitura", Vector3.new(70, 5.5, 1), Vector3.new(cx, 29, cz - 29.6), Color3.fromRGB(35, 85, 165), Enum.Material.SmoothPlastic, false)
-			addSignText(pSign, Enum.NormalId.Front, "PREFEITURA DE OSASCO")
-			makePart("EspelhoDagua", Vector3.new(54, 0.6, 18), Vector3.new(cx, 1.4, 104), Color3.fromRGB(70, 175, 228), Enum.Material.Glass, false)
-			buildingCount += 1
-
-		elseif special == "Shopping" then
-			-- Shopping União de Osasco (recuado p/ manter ZonaDrift em Z=98 100% aberta!)
-			local cx = 770
-			makePart("CorpoShopping", Vector3.new(192, 34, 88), Vector3.new(cx, 18, 176), Color3.fromRGB(236, 238, 242), Enum.Material.Concrete, true)
-			makePart("PlatibandaShopping", Vector3.new(196, 3.2, 92), Vector3.new(cx, 36.6, 176), Color3.fromRGB(36, 88, 178), Enum.Material.Metal, false)
-			-- Átrio central envidraçado avançado + cúpula/claraboia arqueada
-			makePart("AtrioShopping", Vector3.new(68, 38, 24), Vector3.new(cx, 20, 132), Color3.fromRGB(92, 176, 232), Enum.Material.Glass, true)
-			local dome = makePart("CupulaShopping", Vector3.new(66, 16, 16), Vector3.new(cx, 40, 132), Color3.fromRGB(132, 208, 245), Enum.Material.Glass, false, CFrame.Angles(0, 0, math.rad(0)))
-			dome.Shape = Enum.PartType.Cylinder
-			makePart("MarquiseShopping", Vector3.new(98, 2.0, 10), Vector3.new(cx, 11, 120), Color3.fromRGB(238, 148, 32), Enum.Material.Metal, false)
-			local sSign = makePart("LetreiroShopping", Vector3.new(96, 6.5, 1.0), Vector3.new(cx, 31.5, 119.5), Color3.fromRGB(36, 88, 188), Enum.Material.SmoothPlastic, false)
-			addSignText(sSign, Enum.NormalId.Front, "SHOPPING UNIÃO • OSASCO")
-			addSignText(sSign, Enum.NormalId.Back, "SHOPPING UNIÃO • OSASCO")
-			-- Torre Totem icônica de 50 studs no canto Oeste (visível da Ponte Metálica!)
-			local tot = makePart("TotemShoppingUniao", Vector3.new(12, 50, 4.2), Vector3.new(678, 26, 116), Color3.fromRGB(36, 88, 188), Enum.Material.Metal, true)
-			addSignText(tot, Enum.NormalId.Front, "SHOPPING\nUNIÃO\nOSASCO", Color3.fromRGB(255, 222, 65))
-			addSignText(tot, Enum.NormalId.Back, "SHOPPING\nUNIÃO\nOSASCO", Color3.fromRGB(255, 222, 65))
-			buildingCount += 1
 		end
 	end
 end
 
-print("Corre Maluco V6 (Fase 2): arquitetura brasileira + Catedral, Shopping Uniao e Quartel de Quitauna prontos (" .. tostring(buildingCount) .. " construcoes)")
+print("Corre Maluco V7 (GTA Osasco): urbanismo organico + marcos reais prontos (" .. tostring(buildingCount) .. " construcoes)")
