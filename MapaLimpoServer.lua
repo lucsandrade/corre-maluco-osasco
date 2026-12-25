@@ -362,13 +362,13 @@ makeBorder("Sul", Vector3.new(mapW + 20, 3.2, 6), Vector3.new(midX, 2.2, LIMITS.
 makeBorder("Norte", Vector3.new(mapW + 20, 3.2, 6), Vector3.new(midX, 2.2, LIMITS.minZ - 5), Vector3.new(mapW + 120, 140, 40), Vector3.new(midX, 70, LIMITS.minZ - 25))
 
 -- 3. Construtor de Ruas Curvas (Spline Roads) + 4 Viadutos sobre o Rio Tietê!
-local function makeViaduct(bx, titleText, shield)
+local function makeViaduct(bx, titleText, shield, zNorthTarget, zSouthTarget)
 	local rz = OsascoConfig.GetRiverZ(bx)
-	local deckY = 16.8
+	local deckY = 6.2
 	local deckThick = 2.4
 	local deckTopY = deckY + deckThick / 2
-	local deckHalf = 70
-	local rampLen = 56
+	local deckHalf = 54
+	local rampLen = 24
 
 	makePart("TabuleiroViaduto", Vector3.new(36, deckThick, deckHalf * 2), Vector3.new(bx, deckY, rz), Color3.fromRGB(86, 92, 100), Enum.Material.Concrete, nil, true)
 	makePart("FaixaViaduto", Vector3.new(1.5, 0.2, deckHalf * 2 - 4), Vector3.new(bx, deckTopY + 0.08, rz), Color3.fromRGB(255, 225, 90), Enum.Material.SmoothPlastic, nil, false)
@@ -399,10 +399,12 @@ local function makeViaduct(bx, titleText, shield)
 			rail.CFrame = cf * CFrame.new(side * 17.3, 1.3, 0)
 		end
 
-		-- Acesso plano ligando a base da rampa às avenidas (zero vão em qualquer dos 4 viadutos!)
-		local zConnEnd = zGround + dir * 130
-		local connLen = math.abs(zConnEnd - zGround) + 4
-		makePart("Rua", Vector3.new(36, 0.9, connLen), Vector3.new(bx, 0.45, (zGround + zConnEnd) / 2), Color3.fromRGB(40, 42, 48), Enum.Material.Asphalt, nil, true)
+		-- Conector EXATO até o vértice da avenida (ZERO sobreposição com Castello ou Nações Unidas!)
+		local zTarget = (dir == -1) and zNorthTarget or zSouthTarget
+		local connLen = math.abs(zTarget - zGround) + 2
+		if connLen > 2 then
+			makePart("Rua", Vector3.new(36, 0.9, connLen), Vector3.new(bx, 0.45, (zGround + zTarget) / 2), Color3.fromRGB(40, 42, 48), Enum.Material.Asphalt, nil, true)
+		end
 	end
 
 	dnitGantrySign(bx, rz, 19, deckTopY + 14, titleText, Color3.fromRGB(16, 108, 56), 0, shield)
@@ -476,8 +478,6 @@ local function buildSplineRoad(road)
 				if i % 2 == 1 then
 					makeStreetLight(mx, mz, 0, true)
 				end
-			elseif isAuton and i % 2 == 1 then
-				makeStreetLight(mx, mz, 0, i == 3 or i == 5)
 			end
 		end
 	end
@@ -487,29 +487,29 @@ for _, road in ipairs(OsascoConfig.ROADS) do
 	buildSplineRoad(road)
 end
 
-makeViaduct(-1010, "RODOANEL • PONTE TIETÊ", "SP-021")
-makeViaduct(105, "VIADUTO CENTRAL • CASTELLO", "SP-280")
-makeViaduct(580, "VIADUTO BONFIM • ESTAÇÃO", "SP-280")
-makeViaduct(1050, "VIADUTO ALTINO • CASTELLO", "SP-280")
+makeViaduct(-1010, "RODOANEL • PONTE TIETÊ", "SP-021", -860, -460)
+makeViaduct(105, "VIADUTO CENTRAL • CASTELLO", "SP-280", -715, -430)
+makeViaduct(580, "VIADUTO BONFIM • ESTAÇÃO", "SP-280", -670, -405)
+makeViaduct(1050, "VIADUTO ALTINO • CASTELLO", "SP-280", -675, -405)
 
--- 4. Linha CPTM Curva + Trem Animado na Curva Real!
+-- 4. Linha CPTM Curva + Trem Animado na Curva Real! (passagem de nível rente ao asfalto)
 local cptmPts = OsascoConfig.CPTM_LINE
 for i = 1, #cptmPts - 1 do
-	local p1 = Vector3.new(cptmPts[i][1], 0.55, cptmPts[i][2])
-	local p2 = Vector3.new(cptmPts[i + 1][1], 0.55, cptmPts[i + 1][2])
+	local p1 = Vector3.new(cptmPts[i][1], 0.40, cptmPts[i][2])
+	local p2 = Vector3.new(cptmPts[i + 1][1], 0.40, cptmPts[i + 1][2])
 	local len = (p2 - p1).Magnitude
 	local cf = CFrame.lookAt((p1 + p2) / 2, p2)
 	local ball = makePart("LinhaTrem", Vector3.new(24, 1.0, len + 4), Vector3.zero, Color3.fromRGB(106, 100, 94), Enum.Material.Concrete, nil, true)
 	ball.CFrame = cf
 	for _, ox in ipairs({ -5.5, 5.5 }) do
-		local rail = makePart("TrilhoCPTM", Vector3.new(1.0, 0.45, len + 2), Vector3.zero, Color3.fromRGB(185, 190, 198), Enum.Material.Metal, nil, false)
-		rail.CFrame = cf * CFrame.new(ox, 0.72, 0)
+		local rail = makePart("TrilhoCPTM", Vector3.new(0.8, 0.14, len + 2), Vector3.zero, Color3.fromRGB(185, 190, 198), Enum.Material.Metal, nil, false)
+		rail.CFrame = cf * CFrame.new(ox, 0.56, 0)
 	end
 	local ties = math.floor(len / 34)
 	for t = 1, ties do
 		local pos = p1:Lerp(p2, t / (ties + 1))
-		local dor = makePart("Dormente", Vector3.new(18, 0.4, 2.8), Vector3.zero, Color3.fromRGB(92, 66, 44), Enum.Material.WoodPlanks, nil, false)
-		dor.CFrame = CFrame.lookAt(pos + Vector3.new(0, 0.42, 0), p2 + Vector3.new(0, 0.42, 0))
+		local dor = makePart("Dormente", Vector3.new(18, 0.25, 2.8), Vector3.zero, Color3.fromRGB(92, 66, 44), Enum.Material.WoodPlanks, nil, false)
+		dor.CFrame = CFrame.lookAt(pos + Vector3.new(0, 0.36, 0), p2 + Vector3.new(0, 0.36, 0))
 	end
 end
 
