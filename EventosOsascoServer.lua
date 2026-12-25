@@ -185,10 +185,10 @@ local DOGAO_SPOTS = {
 	Vector3.new(-760, 4.0, -315), Vector3.new(-320, 4.0, -240), Vector3.new(105, 4.0, -195),
 	Vector3.new(480, 4.0, -110), Vector3.new(720, 4.0, 120), Vector3.new(980, 4.0, 380),
 	Vector3.new(120, 4.0, 120), Vector3.new(140, 4.0, 480), Vector3.new(560, 4.2, -70),
-	Vector3.new(560, 4.0, -152), Vector3.new(320, 4.0, -435), Vector3.new(105, 22.0, -535),
-	Vector3.new(580, 22.0, -510), Vector3.new(1050, 22.0, -525), Vector3.new(-1010, 22.0, -690),
-	Vector3.new(105, 4.0, -715), Vector3.new(-360, 4.0, -765), Vector3.new(580, 4.0, -665),
-	Vector3.new(1050, 4.0, -645), Vector3.new(-680, 4.0, -20), Vector3.new(-720, 4.0, 120),
+	Vector3.new(560, 4.0, -152), Vector3.new(320, 4.0, -425), Vector3.new(105, 10.5, -535),
+	Vector3.new(580, 10.5, -510), Vector3.new(1050, 10.5, -525), Vector3.new(-1010, 10.5, -690),
+	Vector3.new(105, 4.0, -715), Vector3.new(-360, 4.0, -765), Vector3.new(580, 4.0, -670),
+	Vector3.new(1050, 4.0, -675), Vector3.new(-680, 4.0, -20), Vector3.new(-720, 4.0, 120),
 	Vector3.new(330, 4.0, 150),
 }
 
@@ -223,27 +223,15 @@ for i, pos in ipairs(DOGAO_SPOTS) do
 	table.insert(collectibles, { part = p, basePos = pos, active = true, respawnAt = 0 })
 end
 
--- 2. 8 Rampas de Salto Maluco (alinhadas às novas avenidas reais)
-local RAMP_SPOTS = {
-	{ pos = Vector3.new(-540, 1.0, -275), rotY = 82, name = "Salto Quitaúna" },
-	{ pos = Vector3.new(112, 1.0, -40), rotY = 3, name = "Salto do Centro" },
-	{ pos = Vector3.new(570, 1.0, 260), rotY = 2, name = "Salto Bela Vista" },
-	{ pos = Vector3.new(-420, 1.0, 470), rotY = 86, name = "Salto das Flores" },
-	{ pos = Vector3.new(990, 1.0, 250), rotY = -5, name = "Salto Vila Yara" },
-	{ pos = Vector3.new(-1065, 1.0, 180), rotY = -6, name = "Salto Rodoanel" },
-	{ pos = Vector3.new(-130, 1.0, -740), rotY = 84, name = "Salto Castello Oeste" },
-	{ pos = Vector3.new(820, 1.0, -655), rotY = 88, name = "Salto Castello Leste" },
-}
-
--- 2b. 12 Anéis/Portais de Turbo espalhados pela Osasco real (+R$ 12 + boost!)
+-- 2. 12 Anéis/Portais de Turbo espalhados pela Osasco real (+R$ 12 + boost!) — Rampas removidas na V7.6
 local TURBO_RINGS = {
 	{ pos = Vector3.new(-540, 6.5, -278), rotY = 82, name = "Turbo Km 18" },
 	{ pos = Vector3.new(-110, 6.5, -218), rotY = 84, name = "Turbo Autonomistas" },
 	{ pos = Vector3.new(300, 6.5, -152), rotY = 78, name = "Turbo Centro" },
 	{ pos = Vector3.new(840, 6.5, 240), rotY = 45, name = "Turbo Vila Yara" },
-	{ pos = Vector3.new(105, 24.5, -535), rotY = 0, name = "Turbo Viaduto Central" },
-	{ pos = Vector3.new(580, 24.5, -510), rotY = 0, name = "Turbo Viaduto Bonfim" },
-	{ pos = Vector3.new(1050, 24.5, -525), rotY = 0, name = "Turbo Viaduto Altino" },
+	{ pos = Vector3.new(105, 13.0, -535), rotY = 0, name = "Turbo Viaduto Central" },
+	{ pos = Vector3.new(580, 13.0, -510), rotY = 0, name = "Turbo Viaduto Bonfim" },
+	{ pos = Vector3.new(1050, 13.0, -525), rotY = 0, name = "Turbo Viaduto Altino" },
 	{ pos = Vector3.new(-590, 6.5, -798), rotY = 82, name = "Turbo Castello Oeste" },
 	{ pos = Vector3.new(340, 6.5, -690), rotY = 84, name = "Turbo Sem Parar" },
 	{ pos = Vector3.new(-1090, 6.5, 420), rotY = 5, name = "Turbo Rodoanel" },
@@ -320,78 +308,6 @@ for i, dz in ipairs({
 	lbl.TextScaled = true
 	lbl.Text = "🔥 " .. dz.name
 	lbl.Parent = bill
-end
-local jumpCooldowns = {}
-
-for i, r in ipairs(RAMP_SPOTS) do
-	local rot = CFrame.Angles(0, math.rad(r.rotY), 0)
-	local ramp = Instance.new("WedgePart")
-	ramp.Name = "RampaSalto_" .. tostring(i)
-	ramp.Size = Vector3.new(16, 6.5, 22)
-	ramp.CFrame = CFrame.new(r.pos + Vector3.new(0, 3.25, 0)) * rot
-	ramp.Color = Color3.fromRGB(245, 130, 30)
-	ramp.Material = Enum.Material.SmoothPlastic
-	ramp.Anchored = true
-	ramp.CanCollide = true
-	ramp.Parent = eventsFolder
-
-	local stripe = Instance.new("Part")
-	stripe.Name = "FaixaSalto"
-	stripe.Size = Vector3.new(16.2, 0.5, 2.2)
-	stripe.CFrame = CFrame.new(r.pos + Vector3.new(0, 6.6, 0)) * rot * CFrame.new(0, 0, -9.8)
-	stripe.Color = Color3.fromRGB(255, 225, 55)
-	stripe.Material = Enum.Material.Neon
-	stripe.Anchored = true
-	stripe.CanCollide = false
-	stripe.CanQuery = false
-	stripe.CanTouch = false
-	stripe.Parent = eventsFolder
-
-	local bill = Instance.new("BillboardGui")
-	bill.Size = UDim2.fromOffset(170, 36)
-	bill.StudsOffset = Vector3.new(0, 8, 0)
-	bill.MaxDistance = 300
-	bill.Parent = stripe
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.fromScale(1, 1)
-	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.GothamBlack
-	lbl.TextColor3 = Color3.fromRGB(255, 215, 55)
-	lbl.TextStrokeTransparency = 0.2
-	lbl.TextScaled = true
-	lbl.Text = "🚀 " .. r.name
-	lbl.Parent = bill
-
-	ramp.Touched:Connect(function(hit)
-		local model = hit:FindFirstAncestorOfClass("Model")
-		local ownerId = model and model:GetAttribute("OwnerUserId")
-		if not ownerId or ownerId == 0 then
-			return
-		end
-		local plr = Players:GetPlayerByUserId(ownerId)
-		if not plr then
-			return
-		end
-		local now = os.clock()
-		if (jumpCooldowns[plr] or 0) + 4.0 > now then
-			return
-		end
-		local chassis = model:FindFirstChild("Chassi")
-		if chassis and chassis.AssemblyLinearVelocity.Magnitude >= 30 then
-			jumpCooldowns[plr] = now
-			local prize = 15 * rushMultiplier
-			addMoney(plr, prize)
-			updateRecord(plr, "recordAdd", "totalJumps", 1)
-			incrementChallenge(plr, "salto2", 1)
-			eventosEvent:FireClient(plr, {
-				kind = "RampLaunch",
-				forwardBoost = 18,
-				upBoost = 34,
-				text = string.format("🚀 SALTO MALUCO! +R$ %d", prize),
-				color = Color3.fromRGB(255, 190, 40),
-			})
-		end
-	end)
 end
 
 -- 3. Corrida Relâmpago Global (Ponto Dourado Multiplayer)
@@ -509,7 +425,6 @@ end
 Players.PlayerAdded:Connect(setupPlayer)
 Players.PlayerRemoving:Connect(function(player)
 	playerProgress[player] = nil
-	jumpCooldowns[player] = nil
 	ringCooldowns[player] = nil
 	lastDogaoClaim[player] = nil
 end)
@@ -555,7 +470,7 @@ task.spawn(function()
 				local crossedViaduct = false
 				for _, vx in ipairs(OsascoConfig.VIADUCT_XS or { -1010, 105, 580, 1050 }) do
 					local rz = OsascoConfig.GetRiverZ(vx)
-					if math.abs(p.X - vx) < 24 and p.Y > 15 and math.abs(p.Z - rz) < 95 then
+					if math.abs(p.X - vx) < 24 and p.Y > 6.5 and math.abs(p.Z - rz) < 95 then
 						crossedViaduct = true
 						break
 					end
@@ -606,6 +521,7 @@ task.spawn(function()
 							addMoney(plr, prize)
 							updateRecord(plr, "recordAdd", "totalRings", 1)
 							incrementChallenge(plr, "ring5", 1)
+							incrementChallenge(plr, "salto2", 1)
 							eventosEvent:FireClient(plr, {
 								kind = "RampLaunch",
 								forwardBoost = 28,
