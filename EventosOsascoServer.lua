@@ -185,7 +185,7 @@ local DOGAO_SPOTS = {
 	Vector3.new(-880, 4.0, 40), Vector3.new(-620, 4.0, 40), Vector3.new(-340, 4.0, 40),
 	Vector3.new(-60, 4.0, 40), Vector3.new(210, 4.0, 40), Vector3.new(480, 4.0, 40),
 	Vector3.new(770, 4.0, 40), Vector3.new(1050, 4.0, 40), Vector3.new(620, 25.0, 40),
-	Vector3.new(480, 4.2, 155), Vector3.new(340, 4.0, -240), Vector3.new(545, 4.0, -240),
+	Vector3.new(480, 4.2, 155), Vector3.new(340, 4.0, -218), Vector3.new(545, 4.0, -240),
 	Vector3.new(-760, 4.0, -240), Vector3.new(-340, 4.2, 308), Vector3.new(-160, 4.0, 260),
 	Vector3.new(920, 4.0, 260),
 	Vector3.new(-720, 4.0, -682), Vector3.new(180, 4.0, -718), Vector3.new(820, 4.0, -682),
