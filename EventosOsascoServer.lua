@@ -147,11 +147,36 @@ gameHook.Event:Connect(function(player, eventType, data)
 	if eventType == "RideCompleted" then
 		incrementChallenge(player, "corrida1", 1)
 		incrementChallenge(player, "corrida10", 1)
-		if type(data) == "table" and (data.combo or 0) >= 4 then
-			incrementChallenge(player, "combo4", 4)
+		if type(data) == "table" then
+			if (data.combo or 0) >= 4 then
+				incrementChallenge(player, "combo4", 4)
+			end
+			if data.missionType == "vip" then
+				incrementChallenge(player, "vip3", 1)
+			end
 		end
 	elseif eventType == "EscapeCompleted" then
 		incrementChallenge(player, "fuga3", 1)
+	elseif eventType == "DriftTurbo" then
+		updateRecord(player, "recordAdd", "totalDrifts", 1)
+		incrementChallenge(player, "drift5", 1)
+		-- Verifica se o drift foi dentro de uma das 2 Zonas de Drift Bonus
+		if typeof(data) == "Vector3" then
+			for _, dz in ipairs({ Vector3.new(-60, 1.3, 108), Vector3.new(770, 1.3, 98) }) do
+				if (Vector3.new(data.X, 0, data.Z) - Vector3.new(dz.X, 0, dz.Z)).Magnitude <= 42 then
+					local prize = 15 * rushMultiplier
+					addMoney(player, prize)
+					eventosEvent:FireClient(player, {
+						kind = "Banner",
+						text = string.format("🔥 ZONA DE DRIFT! +R$ %d", prize),
+						color = Color3.fromRGB(255, 165, 50),
+					})
+					break
+				end
+			end
+		end
+	elseif eventType == "HighSpeed" then
+		incrementChallenge(player, "speed1", 1)
 	end
 end)
 
@@ -196,13 +221,97 @@ for i, pos in ipairs(DOGAO_SPOTS) do
 	table.insert(collectibles, { part = p, basePos = pos, active = true, respawnAt = 0 })
 end
 
--- 2. 4 Rampas de Salto Maluco (RAMP_SPOTS[4] corrigida para rotY = 0 na avenida vertical x = -200!)
+-- 2. 6 Rampas de Salto Maluco (todas alinhadas com suas ruas!)
 local RAMP_SPOTS = {
 	{ pos = Vector3.new(-480, 1.0, 155), rotY = 0, name = "Salto do Km 18" },
 	{ pos = Vector3.new(80, 1.0, -110), rotY = 0, name = "Salto do Centro" },
 	{ pos = Vector3.new(920, 1.0, 155), rotY = 0, name = "Salto da Vila Yara" },
 	{ pos = Vector3.new(-200, 1.0, 350), rotY = 0, name = "Salto do Parque" },
+	{ pos = Vector3.new(340, 1.0, 175), rotY = 0, name = "Salto da Estação" },
+	{ pos = Vector3.new(-760, 1.0, -110), rotY = 0, name = "Salto Cmte. Sampaio" },
 }
+
+-- 2b. 8 Anéis/Portais de Turbo espalhados por Osasco (+R$ 12 + boost!)
+local TURBO_RINGS = {
+	{ pos = Vector3.new(-600, 6.5, 49.5), rotY = 90, name = "Turbo Km 18" },
+	{ pos = Vector3.new(-150, 6.5, 30.5), rotY = 90, name = "Turbo Bela Vista" },
+	{ pos = Vector3.new(260, 6.5, 49.5), rotY = 90, name = "Turbo Centro" },
+	{ pos = Vector3.new(620, 27.5, 40), rotY = 0, name = "Turbo Ponte Metálica" },
+	{ pos = Vector3.new(860, 6.5, 49.5), rotY = 90, name = "Turbo Vila Yara" },
+	{ pos = Vector3.new(-420, 6.5, -240), rotY = 90, name = "Turbo Rondon" },
+	{ pos = Vector3.new(240, 6.5, 260), rotY = 90, name = "Turbo Santo Antônio" },
+	{ pos = Vector3.new(-340, 6.5, 440), rotY = 90, name = "Turbo Sul" },
+}
+local ringParts = {}
+local ringCooldowns = {}
+for i, tr in ipairs(TURBO_RINGS) do
+	local rot = CFrame.Angles(0, math.rad(tr.rotY), 0)
+	local portal = Instance.new("Part")
+	portal.Name = "AnelTurbo_" .. tostring(i)
+	portal.Shape = Enum.PartType.Cylinder
+	portal.Size = Vector3.new(1.4, 15, 15)
+	portal.CFrame = CFrame.new(tr.pos) * rot * CFrame.Angles(0, math.rad(90), 0)
+	portal.Color = Color3.fromRGB(55, 225, 255)
+	portal.Material = Enum.Material.Neon
+	portal.Transparency = 0.55
+	portal.Anchored = true
+	portal.CanCollide = false
+	portal.CanQuery = false
+	portal.CanTouch = false
+	portal.Parent = eventsFolder
+
+	local bill = Instance.new("BillboardGui")
+	bill.Size = UDim2.fromOffset(140, 28)
+	bill.StudsOffset = Vector3.new(0, 9.5, 0)
+	bill.MaxDistance = 260
+	bill.Parent = portal
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.TextColor3 = Color3.fromRGB(95, 235, 255)
+	lbl.TextStrokeTransparency = 0.25
+	lbl.TextScaled = true
+	lbl.Text = "💨 +R$ 12"
+	lbl.Parent = bill
+
+	table.insert(ringParts, { part = portal, pos = tr.pos, name = tr.name })
+end
+
+-- 2c. 2 Zonas Visuais de Drift Bonus (Praça da Prefeitura e frente do Shopping)
+for i, dz in ipairs({
+	{ pos = Vector3.new(-60, 1.35, 108), name = "ZONA DRIFT: PREFEITURA (+R$ 15)" },
+	{ pos = Vector3.new(770, 1.35, 98), name = "ZONA DRIFT: SHOPPING (+R$ 15)" },
+}) do
+	local zRing = Instance.new("Part")
+	zRing.Name = "ZonaDrift_" .. tostring(i)
+	zRing.Shape = Enum.PartType.Cylinder
+	zRing.Size = Vector3.new(0.25, 68, 68)
+	zRing.CFrame = CFrame.new(dz.pos) * CFrame.Angles(0, 0, math.rad(90))
+	zRing.Color = Color3.fromRGB(255, 145, 45)
+	zRing.Material = Enum.Material.Neon
+	zRing.Transparency = 0.78
+	zRing.Anchored = true
+	zRing.CanCollide = false
+	zRing.CanQuery = false
+	zRing.CanTouch = false
+	zRing.Parent = eventsFolder
+
+	local bill = Instance.new("BillboardGui")
+	bill.Size = UDim2.fromOffset(210, 30)
+	bill.StudsOffset = Vector3.new(0, 12, 0)
+	bill.MaxDistance = 240
+	bill.Parent = zRing
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.TextColor3 = Color3.fromRGB(255, 185, 75)
+	lbl.TextStrokeTransparency = 0.25
+	lbl.TextScaled = true
+	lbl.Text = "🔥 " .. dz.name
+	lbl.Parent = bill
+end
 local jumpCooldowns = {}
 
 for i, r in ipairs(RAMP_SPOTS) do
@@ -392,6 +501,7 @@ Players.PlayerAdded:Connect(setupPlayer)
 Players.PlayerRemoving:Connect(function(player)
 	playerProgress[player] = nil
 	jumpCooldowns[player] = nil
+	ringCooldowns[player] = nil
 	lastDogaoClaim[player] = nil
 end)
 for _, plr in ipairs(Players:GetPlayers()) do
@@ -464,6 +574,27 @@ task.spawn(function()
 								kind = "Banner",
 								text = string.format("🌭 DOGÃO COLETADO! +R$ %d", prize),
 								color = Color3.fromRGB(255, 225, 65),
+							})
+						end
+					end
+				end
+
+				-- Passagem pelos 8 Anéis de Turbo (exige estar dirigindo!)
+				for idx, rp in ipairs(ringParts) do
+					if (p - rp.pos).Magnitude <= 14 then
+						local key = tostring(plr.UserId) .. "_" .. tostring(idx)
+						if (ringCooldowns[key] or 0) + 12 <= now and isDrivingOwnVehicle(plr) then
+							ringCooldowns[key] = now
+							local prize = 12 * rushMultiplier
+							addMoney(plr, prize)
+							updateRecord(plr, "recordAdd", "totalRings", 1)
+							incrementChallenge(plr, "ring5", 1)
+							eventosEvent:FireClient(plr, {
+								kind = "RampLaunch",
+								forwardBoost = 28,
+								upBoost = 4,
+								text = string.format("💨 %s! +R$ %d", rp.name, prize),
+								color = Color3.fromRGB(95, 235, 255),
 							})
 						end
 					end
