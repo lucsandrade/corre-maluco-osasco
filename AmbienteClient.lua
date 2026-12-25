@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 
 local OsascoConfig = require(ReplicatedStorage:WaitForChild("OsascoConfig"))
@@ -232,6 +233,61 @@ qBtn.MouseButton1Click:Connect(function()
 end)
 
 applyQualityPreset(QUALITY_ORDER[currentQualityIdx])
+
+-- 3. Botão de Áudio & Rádio Arcade de Osasco (TUDO / SFX / MUDO)
+local AUDIO_MODES = {
+	{ id = "TUDO", label = "🔊 SOM+RÁDIO", musicVol = 0.16 },
+	{ id = "SFX", label = "🔈 SÓ EFEITOS", musicVol = 0 },
+	{ id = "MUDO", label = "🔇 MUDO", musicVol = 0 },
+}
+local audioIdx = 1
+
+local oldRadio = SoundService:FindFirstChild("RadioOsasco_Local")
+if oldRadio then
+	oldRadio:Destroy()
+end
+local radioSound = Instance.new("Sound")
+radioSound.Name = "RadioOsasco_Local"
+radioSound.SoundId = OsascoConfig.SOUNDS and OsascoConfig.SOUNDS.RadioOsasco or "rbxassetid://9047766540"
+radioSound.Looped = true
+radioSound.Volume = AUDIO_MODES[audioIdx].musicVol
+radioSound.Parent = SoundService
+
+local aBtn = Instance.new("TextButton")
+aBtn.Name = "BotaoAudio"
+aBtn.Size = UDim2.fromOffset(128, 28)
+aBtn.Position = UDim2.new(1, -142, 0.30, 110)
+aBtn.BackgroundColor3 = Color3.fromRGB(28, 44, 38)
+aBtn.TextColor3 = Color3.fromRGB(165, 245, 190)
+aBtn.Font = Enum.Font.GothamBlack
+aBtn.TextScaled = true
+aBtn.Parent = gui
+local ac = Instance.new("UICorner")
+ac.CornerRadius = UDim.new(0, 10)
+ac.Parent = aBtn
+
+local function applyAudioMode(idx)
+	local m = AUDIO_MODES[idx] or AUDIO_MODES[1]
+	aBtn.Text = m.label
+	Workspace:SetAttribute("OsascoAudioMode", m.id)
+	radioSound.Volume = m.musicVol
+	if m.musicVol > 0 then
+		if not radioSound.IsPlaying then
+			pcall(function() radioSound:Play() end)
+		end
+	else
+		if radioSound.IsPlaying then
+			radioSound:Stop()
+		end
+	end
+end
+
+aBtn.MouseButton1Click:Connect(function()
+	audioIdx = (audioIdx % #AUDIO_MODES) + 1
+	applyAudioMode(audioIdx)
+end)
+
+applyAudioMode(audioIdx)
 OsascoConfig.SetupResponsiveHUD(gui)
 
 -- Loop local suave (zero rede!)
