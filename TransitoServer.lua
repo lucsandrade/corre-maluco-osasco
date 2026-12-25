@@ -1,7 +1,5 @@
--- Corre Maluco Osasco — Etapa 5: Trânsito de Carros e Ônibus
+-- Corre Maluco Osasco V4 — Trânsito Otimizado de Carros e Ônibus (sem ghosting entre veículos)
 -- Colar em: ServerScriptService > Script (nome sugerido: TransitoServer)
--- Carros e ônibus municipais estilizados circulando nos dois sentidos da Av. dos Autonomistas
--- (incluindo a faixa exclusiva de ônibus!) e nas avenidas paralelas, sem invadir quarteirões.
 
 local Workspace = game:GetService("Workspace")
 
@@ -29,6 +27,11 @@ local function makePart(parent, name, size, relCF, rootCF, color, material, canC
 	p.Material = material or Enum.Material.SmoothPlastic
 	p.Anchored = true
 	p.CanCollide = canCollide == true
+	p.CanQuery = (canCollide == true)
+	p.CanTouch = (canCollide == true)
+	if canCollide == true then
+		p.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.08, 0.0, 100, 100)
+	end
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = parent
@@ -53,7 +56,6 @@ local function addBusSign(board, face, text)
 	lbl.Parent = gui
 end
 
--- Constrói um carro de trânsito leve (8 Parts, frente em -Z)
 local function createTrafficCar(index, startPos, dirX, color)
 	local model = Instance.new("Model")
 	model.Name = "CarroTransito_" .. tostring(index)
@@ -69,15 +71,12 @@ local function createTrafficCar(index, startPos, dirX, color)
 	makePart(model, "Vidros", Vector3.new(6.15, 1.4, 5.4), CFrame.new(0, 1.95, 0.5), rootCF, Color3.fromRGB(65, 105, 145), Enum.Material.Glass, false)
 	makePart(model, "Farol", Vector3.new(5.6, 0.6, 0.25), CFrame.new(0, 0.15, -6.55), rootCF, Color3.fromRGB(255, 248, 200), Enum.Material.Neon, false)
 	makePart(model, "Lanterna", Vector3.new(5.6, 0.6, 0.25), CFrame.new(0, 0.15, 6.55), rootCF, Color3.fromRGB(215, 35, 35), Enum.Material.Neon, false)
-
-	-- 2 eixos visuais simples (otimizado)
 	makePart(model, "RodasF", Vector3.new(7.2, 2.2, 2.2), CFrame.new(0, -1.0, -4.0), rootCF, Color3.fromRGB(32, 34, 38), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
 	makePart(model, "RodasT", Vector3.new(7.2, 2.2, 2.2), CFrame.new(0, -1.0, 4.0), rootCF, Color3.fromRGB(32, 34, 38), Enum.Material.SmoothPlastic, false, Enum.PartType.Cylinder)
 
 	return model, yaw
 end
 
--- Constrói um ônibus municipal de Osasco (9 Parts, frente em -Z)
 local function createOsascoBus(index, startPos, dirX, mainColor, stripeColor, routeText)
 	local model = Instance.new("Model")
 	model.Name = "OnibusOsasco_" .. tostring(index)
@@ -105,13 +104,13 @@ local function createOsascoBus(index, startPos, dirX, mainColor, stripeColor, ro
 end
 
 local carColors = {
-	Color3.fromRGB(215, 55, 55),   -- vermelho
-	Color3.fromRGB(50, 115, 205),  -- azul
-	Color3.fromRGB(230, 234, 240), -- branco
-	Color3.fromRGB(130, 138, 148), -- prata
-	Color3.fromRGB(55, 165, 90),   -- verde
-	Color3.fromRGB(55, 62, 74),    -- grafite
-	Color3.fromRGB(235, 130, 40),  -- laranja
+	Color3.fromRGB(215, 55, 55),
+	Color3.fromRGB(50, 115, 205),
+	Color3.fromRGB(230, 234, 240),
+	Color3.fromRGB(130, 138, 148),
+	Color3.fromRGB(55, 165, 90),
+	Color3.fromRGB(55, 62, 74),
+	Color3.fromRGB(235, 130, 40),
 }
 
 local busRoutes = {
@@ -123,7 +122,6 @@ local busRoutes = {
 	"RODOVIÁRIA ↔ QUITAÚNA",
 }
 
--- Faixas seguras do Mapa 2x de Osasco (100% no asfalto, nunca invadem canteiro ou quarteirão)
 local vehicles = {}
 local vIndex = 0
 
@@ -138,7 +136,8 @@ local function addCar(x, z, dirX, speed)
 		z = z,
 		dirX = dirX,
 		yaw = yaw,
-		speed = speed,
+		baseSpeed = speed,
+		curSpeed = speed,
 		halfLen = 7.5,
 	})
 end
@@ -156,60 +155,81 @@ local function addBus(x, z, dirX, speed, isBlue)
 		z = z,
 		dirX = dirX,
 		yaw = yaw,
-		speed = speed,
+		baseSpeed = speed,
+		curSpeed = speed,
 		halfLen = 13.5,
 	})
 end
 
--- 1. Av. dos Autonomistas (z = 40): carros nos dois sentidos + ônibus na faixa exclusiva
 for i = 0, 4 do
 	local xEast = MIN_X + 180 + i * 470
 	local xWest = MAX_X - 160 - i * 470
-	addCar(xEast, 49.5, 1, 36 + (i % 3) * 4)   -- Leste (Km 18 -> Vila Yara)
-	addCar(xWest, 30.5, -1, 36 + (i % 3) * 4)  -- Oeste (Vila Yara -> Km 18)
+	addCar(xEast, 49.5, 1, 36 + (i % 3) * 4)
+	addCar(xWest, 30.5, -1, 36 + (i % 3) * 4)
 end
 
 for i = 0, 2 do
-	addBus(MIN_X + 260 + i * 780, 60.5, 1, 27, true)   -- Ônibus faixa sul (Leste)
-	addBus(MAX_X - 280 - i * 780, 19.5, -1, 27, false) -- Ônibus faixa norte (Oeste)
+	addBus(MIN_X + 260 + i * 780, 60.5, 1, 27, true)
+	addBus(MAX_X - 280 - i * 780, 19.5, -1, 27, false)
 end
 
--- 2. Trânsito leve nas avenidas paralelas (Av. Marechal Rondon z = -240 e Av. Santo Antônio z = 260)
 addCar(-600, -231, 1, 32)
 addCar(400, -249, -1, 32)
 addCar(-300, 269, 1, 32)
 addCar(600, 251, -1, 32)
 
--- Verifica se algum táxi do jogador está bem na frente na mesma faixa (evita batida injusta parado)
-local function isPlayerCarAhead(v)
-	local carsFolder = Workspace:FindFirstChild("CarrosOsasco")
-	if not carsFolder then
-		return false
+local cachedCarsFolder = Workspace:FindFirstChild("CarrosOsasco")
+
+local function getTargetSpeed(v, idx)
+	-- 1. Respeita veículos do jogador à frente na mesma faixa
+	if not cachedCarsFolder or not cachedCarsFolder.Parent then
+		cachedCarsFolder = Workspace:FindFirstChild("CarrosOsasco")
 	end
-	for _, car in ipairs(carsFolder:GetChildren()) do
-		local ch = car:FindFirstChild("Chassi")
-		if ch then
-			local dz = math.abs(ch.Position.Z - v.z)
-			if dz < 8.5 then
-				local dx = (ch.Position.X - v.x) * v.dirX
-				if dx > v.halfLen and dx < v.halfLen + 22 then
-					return true
+	if cachedCarsFolder then
+		for _, car in ipairs(cachedCarsFolder:GetChildren()) do
+			local ch = car:FindFirstChild("Chassi")
+			if ch then
+				if math.abs(ch.Position.Z - v.z) < 8.5 then
+					local dx = (ch.Position.X - v.x) * v.dirX
+					if dx > v.halfLen and dx < v.halfLen + 24 then
+						return 0
+					end
 				end
 			end
 		end
 	end
-	return false
+
+	-- 2. Respeita outros veículos do trânsito na mesma faixa (evita ghosting/fusão!)
+	for j, other in ipairs(vehicles) do
+		if j ~= idx and other.dirX == v.dirX and math.abs(other.z - v.z) < 5.0 then
+			local rawDx = (other.x - v.x) * v.dirX
+			-- Considera wrap-around nas pontas do mapa
+			if rawDx < -SPAN_X * 0.5 then
+				rawDx += SPAN_X
+			end
+			local minGap = v.halfLen + other.halfLen + 14
+			if rawDx > 0 and rawDx < minGap then
+				return math.min(v.baseSpeed, other.curSpeed * 0.75)
+			elseif rawDx > 0 and rawDx < minGap + 18 then
+				return math.min(v.baseSpeed, other.curSpeed)
+			end
+		end
+	end
+
+	return v.baseSpeed
 end
 
--- Loop único leve (~33 FPS) para movimentar todo o trânsito de Osasco
+-- Loop otimizado a 20 Hz (reduz tráfego de rede e mantém movimento suave)
 task.spawn(function()
 	while trafficFolder.Parent do
-		local dt = task.wait(0.03)
-		for _, v in ipairs(vehicles) do
+		local dt = task.wait(0.05)
+		for idx, v in ipairs(vehicles) do
 			if v.model.Parent then
-				local curSpeed = isPlayerCarAhead(v) and 0 or v.speed
-				if curSpeed > 0 then
-					v.x += v.dirX * curSpeed * dt
+				local target = getTargetSpeed(v, idx)
+				local lerpRate = target < v.curSpeed and 8 or 3
+				v.curSpeed = v.curSpeed + (target - v.curSpeed) * math.min(dt * lerpRate, 1)
+				if v.curSpeed > 0.3 then
+					v.x += v.dirX * v.curSpeed * dt
 					if v.x > MAX_X then
 						v.x -= SPAN_X
 					elseif v.x < MIN_X then
@@ -222,4 +242,4 @@ task.spawn(function()
 	end
 end)
 
-print("Corre Maluco: transito pronto (" .. tostring(#vehicles) .. " veiculos)")
+print("Corre Maluco V4: transito otimizado sem ghosting (" .. tostring(#vehicles) .. " veiculos)")
