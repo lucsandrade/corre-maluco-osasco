@@ -28,6 +28,8 @@ local rowDefs = {
 	{ id = 1, z1 = -206, z2 = -5, frontZ = 1 },
 	{ id = 2, z1 = 85, z2 = 226, frontZ = -1 },
 	{ id = 3, z1 = 294, z2 = 407, frontZ = -1 },
+	{ id = 4, z1 = -922, z2 = -748, frontZ = 1, isZN = true },
+	{ id = 5, z1 = -1148, z2 = -998, frontZ = 1, isZN = true },
 }
 
 local specialBlocks = {
@@ -35,6 +37,9 @@ local specialBlocks = {
 	["4,2"] = "Prefeitura",
 	["6,2"] = "Calcadao",
 	["7,2"] = "Shopping",
+	["3,4"] = "ParqueBonfim",
+	["5,5"] = "ArenaOsasco",
+	["7,4"] = "AtacadaoZN",
 }
 
 local function makePart(name, size, pos, color, material, canCollide)
@@ -199,6 +204,9 @@ local function buildBuilding(cx, cz, sx, sz, floors, frontDirZ)
 end
 
 local function pickFloors(district, rowId)
+	if rowId >= 4 then
+		return rng:NextInteger(2, 5)
+	end
 	local onAutonomistas = (rowId == 1 or rowId == 2)
 	if district == "Centro" then
 		return onAutonomistas and rng:NextInteger(4, 9) or rng:NextInteger(3, 6)
@@ -225,7 +233,7 @@ for _, col in ipairs(colDefs) do
 			local gapX = 10
 			local gapZ = 10
 
-			if availD >= 135 then
+			if availD >= 135 and not row.isZN then
 				local frontD = math.floor((availD - gapZ) * 0.48)
 				local backD = availD - gapZ - frontD
 				local frontCz = row.frontZ > 0 and (row.z2 - frontD / 2) or (row.z1 + frontD / 2)
@@ -245,7 +253,7 @@ for _, col in ipairs(colDefs) do
 				local w = (availW - gapX * (colsCount - 1)) / colsCount
 				for i = 0, colsCount - 1 do
 					local cx = col.x1 + w / 2 + i * (w + gapX)
-					local d = availD - rng:NextInteger(4, 12)
+					local d = row.isZN and math.min(availD - 18, 108) or (availD - rng:NextInteger(4, 12))
 					buildBuilding(cx, cz, w, d, pickFloors(col.district, row.id), row.frontZ)
 					buildingCount += 1
 				end
