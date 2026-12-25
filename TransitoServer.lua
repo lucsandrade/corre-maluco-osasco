@@ -120,6 +120,8 @@ local busRoutes = {
 	"ESTAÇÃO ↔ BELA VISTA",
 	"SHOPPING ↔ KM 18",
 	"RODOVIÁRIA ↔ QUITAÚNA",
+	"CASTELLO BRANCO EXPRESS",
+	"ROCHDALE ↔ CENTRO",
 }
 
 local vehicles = {}
@@ -177,6 +179,20 @@ addCar(-600, -231, 1, 32)
 addCar(400, -249, -1, 32)
 addCar(-300, 269, 1, 32)
 addCar(600, 251, -1, 32)
+
+-- Rodovia Castello Branco (SP-280, Z = -700): tráfego expresso em 2 sentidos
+for i = 0, 3 do
+	local xEast = MIN_X + 200 + i * 580
+	local xWest = MAX_X - 200 - i * 580
+	addCar(xEast, -682, 1, 54 + (i % 3) * 4)
+	addCar(xWest, -718, -1, 54 + (i % 3) * 4)
+end
+addBus(-420, -674, 1, 38, true)
+addBus(640, -726, -1, 38, false)
+
+-- Av. Brasil / Rochdale (Zona Norte, Z = -960)
+addCar(-500, -950, 1, 34)
+addCar(500, -970, -1, 34)
 
 local cachedCarsFolder = Workspace:FindFirstChild("CarrosOsasco")
 
