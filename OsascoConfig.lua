@@ -57,14 +57,14 @@ function OsascoConfig.PlaySFX(soundKey, volume, pitch)
 	Debris:AddItem(sfx, 8)
 end
 
--- 1. Grade de vias, limites físicos e Delegacia do mapa 2x de Osasco
+-- 1. Grade de vias, limites físicos e Delegacia do mapa expandido V5 (Osasco + Castello Branco + Zona Norte)
 OsascoConfig.ROAD_GRID = {
-	horizontalZ = { -240, 40, 260, 440 },
-	verticalX = { -760, -200, 340, 620, 920 },
+	horizontalZ = { -1180, -960, -700, -240, 40, 260, 440 },
+	verticalX = { -760, -480, -200, 80, 340, 620, 920, 1180 },
 	bounds = {
 		minX = -1200,
 		maxX = 1340,
-		minZ = -580,
+		minZ = -1240,
 		maxZ = 520,
 	},
 }
@@ -72,7 +72,7 @@ OsascoConfig.ROAD_GRID = {
 OsascoConfig.MAP_LIMITS = {
 	minX = -1170,
 	maxX = 1310,
-	minZ = -422,
+	minZ = -1215,
 	maxZ = 495,
 }
 
@@ -288,7 +288,7 @@ function OsascoConfig.ComputeVehicleSpecs(vehicleId, upgradeLevels)
 	}
 end
 
--- 5. Os 14 pontos oficiais de Osasco
+-- 5. Os 20 pontos oficiais de Osasco (14 originais + 6 Castello Branco / Zona Norte)
 OsascoConfig.LOCATIONS = {
 	{ name = "Km 18 (Av. dos Autonomistas)", pos = Vector3.new(-720, 1.0, 66) },
 	{ name = "Estação Cmte. Sampaio (Km 18)", pos = Vector3.new(-760, 1.0, -258) },
@@ -304,6 +304,12 @@ OsascoConfig.LOCATIONS = {
 	{ name = "Shopping de Osasco (Vila Yara)", pos = Vector3.new(770, 1.0, 66) },
 	{ name = "Estação Presidente Altino", pos = Vector3.new(920, 1.0, -258) },
 	{ name = "Vila Yara Sul", pos = Vector3.new(960, 1.0, 244) },
+	{ name = "Rod. Castello Branco — Acesso Km 18", pos = Vector3.new(-480, 1.0, -736) },
+	{ name = "Parque do Bonfim (Zona Norte)", pos = Vector3.new(-340, 1.0, -934) },
+	{ name = "Rod. Castello Branco — Centro / Bonfim", pos = Vector3.new(80, 1.0, -736) },
+	{ name = "Arena Osasco (Rochdale)", pos = Vector3.new(210, 1.0, -986) },
+	{ name = "Atacadão da Zona Norte (Rocha)", pos = Vector3.new(770, 1.0, -934) },
+	{ name = "Rochdale / Mutinga (Zona Norte)", pos = Vector3.new(-620, 1.0, -1158) },
 }
 
 -- 6. Desafios persistentes (8 anteriores preservados + 4 novos)
