@@ -77,8 +77,8 @@ OsascoConfig.MAP_LIMITS = {
 }
 
 OsascoConfig.JAIL = {
-	cellPos = Vector3.new(-120, 3.5, -326),
-	releasePos = Vector3.new(-120, 3.0, -286),
+	cellPos = Vector3.new(-76, 4.2, -318),
+	releasePos = Vector3.new(-120, 3.5, -284),
 	carPos = Vector3.new(-145, 4.2, -252),
 	triggerPos = Vector3.new(-120, 3.0, -296),
 	bailCost = 60,
