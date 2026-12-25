@@ -13,38 +13,40 @@ local assetsFolder = ServerStorage:FindFirstChild("OsascoAssets")
 local oakTpl = assetsFolder and assetsFolder:FindFirstChild("TreeOakTemplate")
 local palmTpl = assetsFolder and assetsFolder:FindFirstChild("TreePalmTemplate")
 
--- 1. Iluminação e Reflexos estilo NFS (Future ativado no Edit do Studio + fallback limpo)
-Lighting.ClockTime = 16.3
-Lighting.Brightness = 2.3
+-- 1. Iluminação Realista (LightingStyle = Realistic já ativado no Studio!)
+Lighting.ClockTime = 16.4
+Lighting.Brightness = 2.6
 Lighting.GlobalShadows = true
-Lighting.OutdoorAmbient = Color3.fromRGB(115, 120, 134)
+Lighting.OutdoorAmbient = Color3.fromRGB(108, 114, 128)
 pcall(function()
 	Lighting.EnvironmentSpecularScale = 1.0
-	Lighting.EnvironmentDiffuseScale = 0.7
-	Lighting.ShadowSoftness = 0.25
+	Lighting.EnvironmentDiffuseScale = 0.85
+	Lighting.ShadowSoftness = 0.18
 end)
 
-for _, fxName in ipairs({ "OsascoAtmosfera", "OsascoBloom", "OsascoSunRays", "OsascoColor" }) do
+for _, fxName in ipairs({ "OsascoAtmosfera", "OsascoBloom", "OsascoSunRays", "OsascoColor", "OsascoDOF" }) do
 	local oldFx = Lighting:FindFirstChild(fxName)
 	if oldFx then oldFx:Destroy() end
 end
 
 local atmo = Instance.new("Atmosphere")
 atmo.Name = "OsascoAtmosfera"
-atmo.Density = 0.20
+atmo.Density = 0.24
 atmo.Offset = 0.25
 atmo.Color = Color3.fromRGB(235, 214, 186)
 atmo.Decay = Color3.fromRGB(165, 180, 205)
-atmo.Glare = 0.12
-atmo.Haze = 0.72
+atmo.Glare = 0.18
+atmo.Haze = 0.85
 atmo.Parent = Lighting
 
 local bloom = Instance.new("BloomEffect")
-bloom.Name = "OsascoBloom"; bloom.Intensity = 0.24; bloom.Size = 18; bloom.Threshold = 1.25; bloom.Parent = Lighting
+bloom.Name = "OsascoBloom"; bloom.Intensity = 0.20; bloom.Size = 18; bloom.Threshold = 1.35; bloom.Parent = Lighting
 local sunRays = Instance.new("SunRaysEffect")
-sunRays.Name = "OsascoSunRays"; sunRays.Intensity = 0.06; sunRays.Spread = 0.55; sunRays.Parent = Lighting
+sunRays.Name = "OsascoSunRays"; sunRays.Intensity = 0.08; sunRays.Spread = 0.55; sunRays.Parent = Lighting
 local cc = Instance.new("ColorCorrectionEffect")
-cc.Name = "OsascoColor"; cc.Brightness = 0.02; cc.Contrast = 0.14; cc.Saturation = 0.18; cc.TintColor = Color3.fromRGB(255, 249, 240); cc.Parent = Lighting
+cc.Name = "OsascoColor"; cc.Brightness = 0.01; cc.Contrast = 0.16; cc.Saturation = 0.08; cc.TintColor = Color3.fromRGB(255, 248, 238); cc.Parent = Lighting
+local dof = Instance.new("DepthOfFieldEffect")
+dof.Name = "OsascoDOF"; dof.FocusDistance = 65; dof.InFocusRadius = 115; dof.FarIntensity = 0.12; dof.NearIntensity = 0; dof.Parent = Lighting
 
 local terrain = Workspace:FindFirstChildOfClass("Terrain")
 if terrain then
@@ -568,23 +570,23 @@ task.spawn(function()
 end)
 
 -- 5. Marcos Reais Integrados ao Mapa Oficial
--- 5a. Estação Osasco CPTM Arqueada (580, -250) + Rotatória do Largo (560, -180)
+-- 5a. Estação Osasco CPTM Arqueada (675, -238) + Rotatória do Largo (560, -180)
 do
-	local ex, ez = 580, -250
-	makePart("EstacaoOsasco", Vector3.new(170, 18, 44), Vector3.new(ex, 9.5, ez), Color3.fromRGB(224, 228, 234), Enum.Material.Concrete, nil, true)
-	makePart("VitrineEstacao", Vector3.new(146, 10, 1), Vector3.new(ex, 6.2, ez + 22.3), Color3.fromRGB(98, 174, 222), Enum.Material.Glass, nil, false)
-	makePart("FaixaCPTM_L8", Vector3.new(171, 1.8, 45), Vector3.new(ex, 16.5, ez), Color3.fromRGB(142, 146, 154), Enum.Material.SmoothPlastic, nil, false)
-	makePart("FaixaCPTM_L9", Vector3.new(171, 1.8, 45), Vector3.new(ex, 18.4, ez), Color3.fromRGB(28, 148, 92), Enum.Material.SmoothPlastic, nil, false)
+	local ex, ez = 675, -238
+	makePart("EstacaoOsasco", Vector3.new(132, 18, 40), Vector3.new(ex, 9.5, ez), Color3.fromRGB(224, 228, 234), Enum.Material.Concrete, nil, true)
+	makePart("VitrineEstacao", Vector3.new(112, 10, 1), Vector3.new(ex, 6.2, ez + 20.3), Color3.fromRGB(98, 174, 222), Enum.Material.Glass, nil, false)
+	makePart("FaixaCPTM_L8", Vector3.new(133, 1.8, 41), Vector3.new(ex, 16.5, ez), Color3.fromRGB(142, 146, 154), Enum.Material.SmoothPlastic, nil, false)
+	makePart("FaixaCPTM_L9", Vector3.new(133, 1.8, 41), Vector3.new(ex, 18.4, ez), Color3.fromRGB(28, 148, 92), Enum.Material.SmoothPlastic, nil, false)
 	for i = 0, 4 do
 		local t1, t2 = (i / 5) - 0.5, ((i + 1) / 5) - 0.5
-		local p1 = Vector3.new(ex, 20.5 + math.cos(t1 * math.pi * 0.92) * 8.2, ez + t1 * 58)
-		local p2 = Vector3.new(ex, 20.5 + math.cos(t2 * math.pi * 0.92) * 8.2, ez + t2 * 58)
+		local p1 = Vector3.new(ex, 20.5 + math.cos(t1 * math.pi * 0.92) * 8.2, ez + t1 * 52)
+		local p2 = Vector3.new(ex, 20.5 + math.cos(t2 * math.pi * 0.92) * 8.2, ez + t2 * 52)
 		local cf = CFrame.lookAt((p1 + p2) / 2, p2)
 		local isGlass = (i == 2)
-		local seg = makePart("ArcoEstacaoCPTM", Vector3.new(182, 0.9, (p2 - p1).Magnitude + 0.8), Vector3.zero, isGlass and Color3.fromRGB(135, 205, 238) or Color3.fromRGB(205, 212, 222), isGlass and Enum.Material.Glass or Enum.Material.Metal, nil, false)
+		local seg = makePart("ArcoEstacaoCPTM", Vector3.new(142, 0.9, (p2 - p1).Magnitude + 0.8), Vector3.zero, isGlass and Color3.fromRGB(135, 205, 238) or Color3.fromRGB(205, 212, 222), isGlass and Enum.Material.Glass or Enum.Material.Metal, nil, false)
 		seg.CFrame = cf
 	end
-	dnitSideSign(580, -212, "ESTAÇÃO OSASCO • LINHAS 8 & 9", 0, Color3.fromRGB(22, 74, 152), 58)
+	dnitSideSign(675, -206, "ESTAÇÃO OSASCO • LINHAS 8 & 9", 0, Color3.fromRGB(22, 74, 152), 58)
 
 	local lx, lz = 560, -180
 	local rotDisc = makePart("RotatoriaAsfalto", Vector3.new(0.94, 88, 88), Vector3.new(lx, 0.47, lz), Color3.fromRGB(40, 42, 48), Enum.Material.Asphalt, CFrame.Angles(0, 0, math.rad(90)), true)
@@ -603,9 +605,9 @@ makePart("EstacaoKm18", Vector3.new(112, 14, 28), Vector3.new(-320, 7, -345), Co
 makePart("CoberturaKm18", Vector3.new(124, 3.2, 36), Vector3.new(-320, 15.5, -345), Color3.fromRGB(28, 142, 92), Enum.Material.Metal, nil, false)
 dnitSideSign(-320, -315, "ESTAÇÃO CMTE. SAMPAIO", 0, Color3.fromRGB(16, 108, 56), 54)
 
-makePart("EstacaoAltino", Vector3.new(112, 14, 28), Vector3.new(1020, 7, -180), Color3.fromRGB(224, 228, 234), Enum.Material.Concrete, nil, true)
-makePart("CoberturaAltino", Vector3.new(124, 3.2, 36), Vector3.new(1020, 15.5, -180), Color3.fromRGB(185, 58, 48), Enum.Material.Metal, nil, false)
-dnitSideSign(1020, -148, "ESTAÇÃO PRES. ALTINO", 0, Color3.fromRGB(22, 74, 152), 50)
+makePart("EstacaoAltino", Vector3.new(104, 14, 28), Vector3.new(1125, 7, -165), Color3.fromRGB(224, 228, 234), Enum.Material.Concrete, nil, true)
+makePart("CoberturaAltino", Vector3.new(114, 3.2, 34), Vector3.new(1125, 15.5, -165), Color3.fromRGB(185, 58, 48), Enum.Material.Metal, nil, false)
+dnitSideSign(1125, -138, "ESTAÇÃO PRES. ALTINO", 0, Color3.fromRGB(22, 74, 152), 50)
 
 -- 5b. 1º DP & Cela oca (320, -385) + anexo lateral (362, -385)
 do
@@ -653,34 +655,34 @@ do
 	addDnitFace(pCalc, Enum.NormalId.Back, "CALÇADÃO DE OSASCO")
 end
 
--- 5d. Havan Osasco (1160, -355) com fachada azul/branca e Estátua da Liberdade!
+-- 5d. Havan Osasco (1175, -285) com fachada azul/branca e Estátua da Liberdade!
 do
-	local hx, hz = 1160, -355
-	makePart("PatioHavan", Vector3.new(150, 1.0, 120), Vector3.new(hx, 0.5, hz), Color3.fromRGB(52, 54, 60), Enum.Material.Asphalt, nil, true)
-	makePart("HavanCorpo", Vector3.new(112, 26, 68), Vector3.new(hx, 14, hz - 12), Color3.fromRGB(24, 64, 152), Enum.Material.Concrete, nil, true)
-	makePart("HavanFrontao", Vector3.new(114, 10, 6), Vector3.new(hx, 22, hz + 24), Color3.fromRGB(238, 240, 246), Enum.Material.Plaster, nil, false)
-	local hSign = makePart("LetreiroHavan", Vector3.new(72, 6.2, 1.2), Vector3.new(hx, 22, hz + 27.6), Color3.fromRGB(24, 64, 152), Enum.Material.SmoothPlastic, nil, false)
+	local hx, hz = 1175, -285
+	makePart("PatioHavan", Vector3.new(136, 1.0, 96), Vector3.new(hx, 0.5, hz), Color3.fromRGB(52, 54, 60), Enum.Material.Asphalt, nil, true)
+	makePart("HavanCorpo", Vector3.new(104, 26, 54), Vector3.new(hx, 14, hz - 11), Color3.fromRGB(24, 64, 152), Enum.Material.Concrete, nil, true)
+	makePart("HavanFrontao", Vector3.new(106, 10, 6), Vector3.new(hx, 22, hz + 18), Color3.fromRGB(238, 240, 246), Enum.Material.Concrete, nil, false)
+	local hSign = makePart("LetreiroHavan", Vector3.new(72, 6.2, 1.2), Vector3.new(hx, 22, hz + 21.6), Color3.fromRGB(24, 64, 152), Enum.Material.SmoothPlastic, nil, false)
 	addDnitFace(hSign, Enum.NormalId.Front, "HAVAN • OSASCO")
 	addDnitFace(hSign, Enum.NormalId.Back, "HAVAN • OSASCO")
 	-- Estátua da Liberdade estilizada!
-	local sx, sz = hx - 48, hz + 38
+	local sx, sz = 1125, -250
 	makePart("BaseEstatua", Vector3.new(12, 14, 12), Vector3.new(sx, 8, sz), Color3.fromRGB(215, 218, 222), Enum.Material.Concrete, nil, true)
 	makePart("CorpoEstatua", Vector3.new(6, 26, 6), Vector3.new(sx, 28, sz), Color3.fromRGB(82, 168, 148), Enum.Material.Metal, nil, false)
 	makePart("TochaEstatua", Vector3.new(2.6, 4.5, 2.6), Vector3.new(sx + 3.5, 44, sz), Color3.fromRGB(255, 215, 65), Enum.Material.Neon, nil, false)
 end
 
--- 5e. Parque Ecológico Dionísio Alvarez (40, 580) & Parque dos Paturis (-1180, -100)
-makePart("GramadoEco", Vector3.new(220, 1.2, 150), Vector3.new(40, 0.7, 580), Color3.fromRGB(68, 162, 76), Enum.Material.LeafyGrass, nil, true)
-makePart("LagoEco", Vector3.new(80, 0.5, 52), Vector3.new(40, 1.15, 580), Color3.fromRGB(58, 158, 214), Enum.Material.Glass, nil, false)
-for _, tx in ipairs({ -40, 0, 80, 120 }) do
-	makeTree(tx, 520, 1.1, false)
-	makeTree(tx, 640, 1.05, true)
+-- 5e. Parque Ecológico Dionísio Alvarez (-15, 615) & Parque dos Paturis (-1185, -100)
+makePart("GramadoEco", Vector3.new(190, 1.2, 136), Vector3.new(-15, 0.7, 615), Color3.fromRGB(68, 162, 76), Enum.Material.LeafyGrass, nil, true)
+makePart("LagoEco", Vector3.new(72, 0.5, 48), Vector3.new(-15, 1.15, 615), Color3.fromRGB(58, 158, 214), Enum.Material.Glass, nil, false)
+for _, tx in ipairs({ -80, -35, 10, 55 }) do
+	makeTree(tx, 562, 1.1, false)
+	makeTree(tx, 668, 1.05, true)
 end
-dnitSideSign(40, 502, "PARQUE ECOLÓGICO", 0, Color3.fromRGB(28, 128, 68), 46)
+dnitSideSign(-15, 545, "PARQUE ECOLÓGICO", 0, Color3.fromRGB(28, 128, 68), 46)
 
-makePart("GramadoPaturis", Vector3.new(130, 1.2, 260), Vector3.new(-1180, 0.7, -100), Color3.fromRGB(66, 156, 72), Enum.Material.LeafyGrass, nil, true)
+makePart("GramadoPaturis", Vector3.new(104, 1.2, 240), Vector3.new(-1185, 0.7, -100), Color3.fromRGB(66, 156, 72), Enum.Material.LeafyGrass, nil, true)
 for z = -200, 0, 65 do
-	makeTree(-1180, z, 1.2, false)
+	makeTree(-1185, z, 1.2, false)
 end
 
 -- 5f. Arena Osasco (Rochdale, 740, -860)
@@ -704,28 +706,109 @@ dnitGantrySign(-1060, 120, 32, 21, "RODOANEL • QUITAÚNA", Color3.fromRGB(16, 
 dnitGantrySign(-320, -240, 30, 19, "KM 18 • AV. AUTONOMISTAS", Color3.fromRGB(22, 74, 152), 90)
 dnitGantrySign(480, -110, 30, 19, "CENTRO • CALÇADÃO", Color3.fromRGB(22, 74, 152), 90)
 
-makeTrafficLightL(-300, -268, 0)
-makeTrafficLightL(80, -225, 0)
-makeTrafficLightL(510, -135, 0)
-makeTrafficLightL(745, 92, 45)
-makeTrafficLightL(952, 352, 0)
+-- Helper seguro para semáforos, pontos de ônibus e postes na calçada (ZERO no asfalto!)
+local roadById = {}
+for _, r in ipairs(OsascoConfig.ROADS) do
+	roadById[r.id] = r
+end
 
-makeBusStop(-740, -280, 0)
-makeBusStop(-300, -205, 0)
-makeBusStop(125, -162, 0)
-makeBusStop(505, -75, 0)
-makeBusStop(960, 350, 0)
+local function ptSegDist(px, pz, ax, az, bx, bz)
+	local abx, abz = bx - ax, bz - az
+	local lenSq = abx * abx + abz * abz
+	local t = lenSq > 0 and math.clamp(((px - ax) * abx + (pz - az) * abz) / lenSq, 0, 1) or 0
+	local cx, cz = ax + abx * t, az + abz * t
+	local dx, dz = px - cx, pz - cz
+	return math.sqrt(dx * dx + dz * dz)
+end
 
--- Spawn oficial no Km 18 (Av. dos Autonomistas)
+local function isRoadsideClear(px, pz, minMargin)
+	if math.abs(pz - OsascoConfig.GetRiverZ(px)) < 60 then return false end
+	if math.abs(pz - OsascoConfig.GetCptmZ(px)) < 16 then return false end
+	for _, road in ipairs(OsascoConfig.ROADS) do
+		local pts = road.points
+		local lim = road.width * 0.5 + minMargin
+		for i = 1, #pts - 1 do
+			if ptSegDist(px, pz, pts[i][1], pts[i][2], pts[i + 1][1], pts[i + 1][2]) < lim then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function placeRoadsideProp(roadId, segIdx, t, side, extraOffset, builderFn)
+	local road = roadById[roadId]
+	if not road or not road.points[segIdx] or not road.points[segIdx + 1] then return false end
+	local ax, az = road.points[segIdx][1], road.points[segIdx][2]
+	local bx, bz = road.points[segIdx + 1][1], road.points[segIdx + 1][2]
+	local dx, dz = bx - ax, bz - az
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len < 1 then return false end
+	local ux, uz = dx / len, dz / len
+	local nx, nz = -uz, ux
+	local rx, rz = ax + dx * t, az + dz * t
+	local px = rx + nx * side * (road.width * 0.5 + extraOffset)
+	local pz = rz + nz * side * (road.width * 0.5 + extraOffset)
+	if not isRoadsideClear(px, pz, 2.8) then return false end
+	local rotDeg = math.deg(math.atan2(rx - px, rz - pz))
+	builderFn(px, pz, rotDeg)
+	return true
+end
+
+-- Semáforos em L seguros (calçada, virados para a pista!)
+for _, sp in ipairs({
+	{ "Av_Autonomistas", 2, 0.85, -1 }, { "Av_Autonomistas", 3, 0.12, -1 }, { "Av_Autonomistas", 3, 0.86, 1 },
+	{ "Av_Autonomistas", 4, 0.82, -1 }, { "Av_Autonomistas", 5, 0.45, -1 }, { "Av_Autonomistas", 6, 0.82, 1 },
+	{ "Corredor_Central", 4, 0.35, 1 }, { "Av_Brasil_Bonfim", 5, 0.35, -1 },
+	{ "Av_SantoAntonio", 2, 0.35, -1 }, { "Av_Hildebrando_Feijo", 2, 0.55, 1 },
+}) do
+	placeRoadsideProp(sp[1], sp[2], sp[3], sp[4], 4.2, function(px, pz, rotDeg)
+		makeTrafficLightL(px, pz, rotDeg + 90)
+	end)
+end
+
+-- Pontos de Ônibus seguros (calçada, zero invasão no asfalto!)
+for _, sp in ipairs({
+	{ "Av_Autonomistas", 1, 0.50, 1 }, { "Av_Autonomistas", 2, 0.48, 1 }, { "Av_Autonomistas", 3, 0.45, 1 },
+	{ "Av_Autonomistas", 4, 0.42, -1 }, { "Av_Autonomistas", 5, 0.65, 1 }, { "Av_Autonomistas", 6, 0.45, -1 },
+	{ "Corredor_Central", 5, 0.45, -1 }, { "Av_Eucalipto_DasFlores", 3, 0.50, 1 },
+}) do
+	placeRoadsideProp(sp[1], sp[2], sp[3], sp[4], 5.6, function(px, pz, rotDeg)
+		makeBusStop(px, pz, rotDeg + 180)
+	end)
+end
+
+-- Postes de iluminação realistas ao longo das avenidas principais
+for _, rId in ipairs({ "Av_Autonomistas", "Corredor_Central", "Av_Brasil_Bonfim", "Corredor_Altino_Uniao", "Av_SantoAntonio", "Av_Hildebrando_Feijo", "Av_Eucalipto_DasFlores" }) do
+	local r = roadById[rId]
+	if r then
+		for si = 1, #r.points - 1 do
+			local ax, az = r.points[si][1], r.points[si][2]
+			local bx, bz = r.points[si + 1][1], r.points[si + 1][2]
+			local len = math.sqrt((bx - ax)^2 + (bz - az)^2)
+			local nL = math.max(1, math.floor(len / 135))
+			for k = 1, nL do
+				local t = (k - 0.5) / nL
+				local side = ((si + k) % 2 == 0) and 1 or -1
+				local wantLight = (rId == "Av_Autonomistas" or (k % 2 == 1))
+				placeRoadsideProp(rId, si, t, side, 3.8, function(px, pz, rotDeg)
+					makeStreetLight(px, pz, rotDeg + 180, wantLight)
+				end)
+			end
+		end
+	end
+end
+
+-- Spawn oficial no Km 18 (Av. dos Autonomistas — sem degrau físico sob o carro!)
 local spawn = Instance.new("SpawnLocation")
 spawn.Name = "SpawnKm18"
-spawn.Size = Vector3.new(14, 1, 14)
-spawn.Position = Vector3.new(-320, 1.2, -240)
+spawn.Size = Vector3.new(14, 0.4, 14)
+spawn.Position = Vector3.new(-320, 0.92, -240)
 spawn.Color = Color3.fromRGB(55, 200, 110)
 spawn.Material = Enum.Material.SmoothPlastic
-spawn.Transparency = 0.88
+spawn.Transparency = 1
 spawn.Anchored = true
-spawn.CanCollide = true
+spawn.CanCollide = false
 spawn.Neutral = true
 spawn.Parent = folder
 
