@@ -370,11 +370,11 @@ task.spawn(function()
 	refresh()
 end)
 
--- Minimapa usando bounds de OsascoConfig
+-- Minimapa usando bounds de OsascoConfig (V5 expandido: Sul + Castello Branco + Zona Norte)
 local mapFrame = Instance.new("Frame")
 mapFrame.Name = "MinimapaOsasco"
-mapFrame.Size = UDim2.fromOffset(148, 92)
-mapFrame.Position = UDim2.new(0, 12, 1, -104)
+mapFrame.Size = UDim2.fromOffset(148, 120)
+mapFrame.Position = UDim2.new(0, 12, 1, -132)
 mapFrame.BackgroundColor3 = Color3.fromRGB(22, 28, 38)
 mapFrame.BackgroundTransparency = 0.12
 mapFrame.ClipsDescendants = true
@@ -407,22 +407,32 @@ local function mapLine(u, v, uw, vh, col, zIdx)
 	f.Parent = mapFrame
 end
 
-local _, rv = worldToMap(0, -520)
-mapLine(0.5, rv, 1, 0.08, Color3.fromRGB(52, 132, 195), 1)
+local _, rv = worldToMap(0, -527)
+mapLine(0.5, rv, 1, 0.065, Color3.fromRGB(52, 132, 195), 1)
 local _, tv = worldToMap(0, -380)
-mapLine(0.5, tv, 1, 0.025, Color3.fromRGB(130, 135, 145), 1)
-for _, hz in ipairs({ -240, 260, 440 }) do
+mapLine(0.5, tv, 1, 0.018, Color3.fromRGB(130, 135, 145), 1)
+for _, hz in ipairs({ -1180, -960, -240, 260, 440 }) do
 	local _, hv = worldToMap(0, hz)
-	mapLine(0.5, hv, 0.94, 0.025, Color3.fromRGB(75, 82, 95), 1)
+	mapLine(0.5, hv, 0.94, 0.018, Color3.fromRGB(75, 82, 95), 1)
 end
+local _, cv = worldToMap(0, -700)
+mapLine(0.5, cv, 0.96, 0.042, Color3.fromRGB(68, 155, 98), 2)
 local _, av = worldToMap(0, 40)
-mapLine(0.5, av, 0.96, 0.055, Color3.fromRGB(105, 112, 128), 2)
+mapLine(0.5, av, 0.96, 0.040, Color3.fromRGB(105, 112, 128), 2)
+local _, vNorth = worldToMap(0, -1180)
+local _, vSouth = worldToMap(0, 440)
+local vMid = (vNorth + vSouth) / 2
+local vSpan = math.abs(vSouth - vNorth)
 for _, vx in ipairs(OsascoConfig.ROAD_GRID.verticalX) do
 	local vu = worldToMap(vx, 0)
-	mapLine(vu, 0.56, 0.018, 0.68, Color3.fromRGB(75, 82, 95), 1)
+	mapLine(vu, vMid, 0.016, vSpan, Color3.fromRGB(75, 82, 95), 1)
 end
 local pu, pv = worldToMap(620, 40)
-mapLine(pu, pv, 0.032, 0.16, Color3.fromRGB(245, 190, 35), 2)
+mapLine(pu, pv, 0.030, 0.11, Color3.fromRGB(245, 190, 35), 2)
+for _, bx in ipairs({ -480, 80, 1180 }) do
+	local bu, bv = worldToMap(bx, -470)
+	mapLine(bu, bv, 0.028, 0.13, Color3.fromRGB(245, 190, 35), 3)
+end
 
 local playerDot = Instance.new("Frame")
 playerDot.Size = UDim2.fromOffset(10, 10)
