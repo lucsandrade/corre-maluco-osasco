@@ -61,12 +61,23 @@ local function fireGameHook(player, eventType, data)
 	end
 end
 
+local assetsFolder = ServerStorage:FindFirstChild("OsascoAssets")
+local vehicleAssetsFolder = assetsFolder and assetsFolder:FindFirstChild("Vehicles")
+
+local function getSpawnCFForSlot(slot)
+	-- Alinhado exatamente ao eixo da Av. dos Autonomistas no Km 18 (-320, -240) -> (105, -195)
+	local ux, uz = 0.9944, 0.1053
+	local nx, nz = -uz, ux
+	local laneOff = (slot % 2 == 1) and 11 or -11
+	local along = (math.floor((slot - 1) / 2) - 1) * 20
+	local px = -320 + ux * along + nx * laneOff
+	local pz = -240 + uz * along + nz * laneOff
+	local pos = Vector3.new(px, 2.9, pz)
+	return CFrame.lookAt(pos, pos + Vector3.new(ux, 0, uz))
+end
+
 local function getSpawnPosForSlot(slot)
-	local row = math.floor((slot - 1) / 4)
-	local col = (slot - 1) % 4
-	local x = -335 + (col - 1.5) * 14
-	local z = -225 + row * 16
-	return Vector3.new(x, 4.2, z)
+	return getSpawnCFForSlot(slot).Position
 end
 
 local function applySpecsToModel(model, vehicleId, upgradeLevels)
@@ -203,8 +214,9 @@ end
 local function createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
 	local def = OsascoConfig.VEHICLE_BY_ID[vehicleId] or OsascoConfig.VEHICLES[1]
 	local vId = def.id
-	local defaultPos = getSpawnPosForSlot(slot)
-	local baseCF = spawnCF or CFrame.new(defaultPos)
+	local defaultCF = getSpawnCFForSlot(slot)
+	local defaultPos = defaultCF.Position
+	local baseCF = spawnCF or defaultCF
 
 	local model = Instance.new("Model")
 	model.Name = "Carro_" .. tostring(player.UserId)
@@ -251,7 +263,101 @@ local function createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
 	underglow.Transparency = 1
 	underglow:SetAttribute("SkinRole", "Underglow")
 
-	if vId == "moto" then
+	local tpl3D = vehicleAssetsFolder and vehicleAssetsFolder:FindFirstChild(vId)
+	local used3D = false
+
+	if tpl3D and tpl3D:IsA("Model") and tpl3D.PrimaryPart then
+		used3D = true
+		chassis.Transparency = 1
+		underglow.Size = Vector3.new(chSize.X * 0.72, 0.2, chSize.Z * 0.74)
+
+		local wheelX, wheelY, wheelZ, wheelDiam, trailY = 3.2, -1.1, 4.5, 2.6, -2.1
+		if vId == "moto" then
+			wheelX, wheelY, wheelZ, wheelDiam, trailY = 1.4, -1.0, 3.0, 2.3, -1.8
+		elseif vId == "esportivo" then
+			wheelX, wheelY, wheelZ, wheelDiam, trailY = 3.2, -0.95, 4.6, 2.5, -1.9
+		elseif vId == "camionete" then
+			wheelX, wheelY, wheelZ, wheelDiam, trailY = 3.4, -1.4, 4.9, 3.1, -2.6
+		elseif vId == "onibus" then
+			wheelX, wheelY, wheelZ, wheelDiam, trailY = 2.8, -1.5, 7.6, 3.0, -2.7
+		end
+
+		-- Apenas esferas físicas invisíveis + drift trails (sem rodas cilíndricas blocadas!)
+		for _, w in ipairs({
+			{ name = "FL", x = -wheelX, z = -wheelZ },
+			{ name = "FR", x = wheelX, z = -wheelZ },
+			{ name = "RL", x = -wheelX, z = wheelZ },
+			{ name = "RR", x = wheelX, z = wheelZ },
+		}) do
+			local skid = weldPart(model, chassis, "Skid_" .. w.name, Vector3.new(wheelDiam, wheelDiam, wheelDiam), CFrame.new(w.x, wheelY, w.z), Color3.fromRGB(30, 30, 30), Enum.Material.SmoothPlastic, Enum.PartType.Ball, true, false)
+			skid.Transparency = 1
+			skid.CustomPhysicalProperties = PhysicalProperties.new(0.9, 0.01, 0.0, 100, 100)
+		end
+		for _, sideName in ipairs({ "RL", "RR" }) do
+			local sx = sideName == "RL" and -wheelX or wheelX
+			local a0 = Instance.new("Attachment")
+			a0.Name = "DriftA0_" .. sideName
+			a0.Position = Vector3.new(sx - 0.35, trailY, wheelZ)
+			a0.Parent = chassis
+			local a1 = Instance.new("Attachment")
+			a1.Name = "DriftA1_" .. sideName
+			a1.Position = Vector3.new(sx + 0.35, trailY, wheelZ)
+			a1.Parent = chassis
+			local trail = Instance.new("Trail")
+			trail.Name = "DriftTrail_" .. sideName
+			trail.Attachment0 = a0
+			trail.Attachment1 = a1
+			trail.Lifetime = 0.45
+			trail.Color = ColorSequence.new(Color3.fromRGB(255, 195, 55), Color3.fromRGB(220, 220, 220))
+			trail.Transparency = NumberSequence.new(0.25, 1)
+			trail.LightEmission = 0.4
+			trail.Enabled = false
+			trail.Parent = chassis
+			local smoke = Instance.new("ParticleEmitter")
+			smoke.Name = "DriftSmoke_" .. sideName
+			smoke.Rate = 28
+			smoke.Lifetime = NumberRange.new(0.25, 0.5)
+			smoke.Speed = NumberRange.new(4, 10)
+			smoke.SpreadAngle = Vector2.new(35, 35)
+			smoke.Size = NumberSequence.new(0.6, 2.2)
+			smoke.Color = ColorSequence.new(Color3.fromRGB(255, 200, 75), Color3.fromRGB(235, 235, 235))
+			smoke.Transparency = NumberSequence.new(0.2, 1)
+			smoke.LightEmission = 0.3
+			smoke.Enabled = false
+			smoke.Parent = a0
+		end
+
+		local shell = tpl3D:Clone()
+		shell.Name = "Carroceria3D"
+		local halfH = shell:GetAttribute("HalfHeight") or 2.3
+		local skidBottomY = wheelY - wheelDiam * 0.5
+		local yOffset = skidBottomY + halfH
+		shell.Parent = model
+		shell:PivotTo(chassis.CFrame * CFrame.new(0, yOffset, 0))
+		local bodyWeld = Instance.new("WeldConstraint")
+		bodyWeld.Part0 = chassis
+		bodyWeld.Part1 = shell.PrimaryPart
+		bodyWeld.Parent = shell.PrimaryPart
+
+		local halfW = shell:GetAttribute("HalfWidth") or (chSize.X * 0.45)
+		local halfL = shell:GetAttribute("HalfLength") or (chSize.Z * 0.5)
+		addHeadlightsAndTaillights(model, chassis, math.max(halfW * 0.65, 0.5), yOffset - halfH * 0.12, -halfL - 0.05, halfL + 0.05)
+
+		if vId == "taxi" then
+			local signTop = weldPart(model, chassis, "LuminosoTaxi", Vector3.new(3.6, 0.9, 1.3), CFrame.new(0, yOffset + halfH + 0.35, 0.4), Color3.fromRGB(255, 232, 95), Enum.Material.Neon, nil, false, true)
+			signTop:SetAttribute("SkinRole", "Sign")
+			addLabel(signTop, Enum.NormalId.Front, "CORRE MALUCO", Color3.fromRGB(25, 25, 25))
+			addLabel(signTop, Enum.NormalId.Back, "CORRE MALUCO", Color3.fromRGB(25, 25, 25))
+		elseif vId == "onibus" then
+			local letreiro = weldPart(model, chassis, "LuminosoTaxi", Vector3.new(4.2, 0.8, 0.25), CFrame.new(0, yOffset + halfH - 0.7, -halfL - 0.05), Color3.fromRGB(255, 225, 65), Enum.Material.Neon, nil, false, true)
+			letreiro:SetAttribute("SkinRole", "Sign")
+			addLabel(letreiro, Enum.NormalId.Front, "CORRE OSASCO", Color3.fromRGB(20, 20, 20))
+		end
+
+		local plate = weldPart(model, chassis, "PlacaCarro", Vector3.new(2.2, 0.6, 0.18), CFrame.new(0, yOffset - halfH * 0.35, halfL + 0.08), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false, true)
+		addLabel(plate, Enum.NormalId.Back, "OSA-18", Color3.fromRGB(20, 45, 110))
+
+	elseif vId == "moto" then
 		addWheelsAndTrails(model, chassis, 1.5, -1.0, 3.2, 2.4, -1.9)
 		local carenagem = weldPart(model, chassis, "Carenagem", Vector3.new(2.4, 1.6, 3.2), CFrame.new(0, 1.1, -2.5), Color3.fromRGB(220, 48, 42), Enum.Material.SmoothPlastic, nil, false, true)
 		carenagem:SetAttribute("SkinRole", "Primary")
@@ -332,24 +438,26 @@ local function createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
 		addLabel(signTop, Enum.NormalId.Back, "CORRE MALUCO", Color3.fromRGB(25, 25, 25))
 	end
 
-	local plate = weldPart(model, chassis, "PlacaCarro", Vector3.new(2.4, 0.7, 0.2), CFrame.new(0, -0.1, chSize.Z / 2 + 0.15), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false, true)
-	addLabel(plate, Enum.NormalId.Back, "OSA-18", Color3.fromRGB(20, 45, 110))
+	if not used3D then
+		local plate = weldPart(model, chassis, "PlacaCarro", Vector3.new(2.4, 0.7, 0.2), CFrame.new(0, -0.1, chSize.Z / 2 + 0.15), Color3.fromRGB(245, 245, 245), Enum.Material.SmoothPlastic, nil, false, true)
+		addLabel(plate, Enum.NormalId.Back, "OSA-18", Color3.fromRGB(20, 45, 110))
 
-	-- Detalhes 3D extras (grade frontal, retrovisores, escapamento duplo e painel/volante)
-	if vId ~= "moto" then
-		weldPart(model, chassis, "GradeFrontal", Vector3.new(chSize.X * 0.56, 0.65, 0.22), CFrame.new(0, -0.08, -chSize.Z / 2 - 0.12), Color3.fromRGB(30, 32, 38), Enum.Material.DiamondPlate, nil, false, true)
-		for _, sx in ipairs({ -chSize.X / 2 - 0.45, chSize.X / 2 + 0.45 }) do
-			weldPart(model, chassis, "Retrovisor", Vector3.new(0.85, 0.45, 0.55), CFrame.new(sx, 1.55, -chSize.Z * 0.16), Color3.fromRGB(36, 38, 44), Enum.Material.Metal, nil, false, true)
+		-- Detalhes 3D extras (fallback procedural)
+		if vId ~= "moto" then
+			weldPart(model, chassis, "GradeFrontal", Vector3.new(chSize.X * 0.56, 0.65, 0.22), CFrame.new(0, -0.08, -chSize.Z / 2 - 0.12), Color3.fromRGB(30, 32, 38), Enum.Material.DiamondPlate, nil, false, true)
+			for _, sx in ipairs({ -chSize.X / 2 - 0.45, chSize.X / 2 + 0.45 }) do
+				weldPart(model, chassis, "Retrovisor", Vector3.new(0.85, 0.45, 0.55), CFrame.new(sx, 1.55, -chSize.Z * 0.16), Color3.fromRGB(36, 38, 44), Enum.Material.Metal, nil, false, true)
+			end
+			for _, ex in ipairs({ -chSize.X * 0.26, chSize.X * 0.26 }) do
+				local pipe = weldPart(model, chassis, "Escapamento", Vector3.new(0.55, 0.42, 0.42), CFrame.new(ex, -0.68, chSize.Z / 2 + 0.16) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(165, 172, 182), Enum.Material.Metal, Enum.PartType.Cylinder, false, true)
+				pipe.Reflectance = 0.35
+			end
+			weldPart(model, chassis, "PainelInterno", Vector3.new(chSize.X * 0.72, 0.65, 1.1), CFrame.new(0, 1.55, seatZ - 1.65), Color3.fromRGB(28, 30, 36), Enum.Material.SmoothPlastic, nil, false, true)
+			local wheel = weldPart(model, chassis, "Volante", Vector3.new(0.25, 1.25, 1.25), CFrame.new(0, 1.85, seatZ - 1.05) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(48, 52, 60), Enum.Material.Metal, Enum.PartType.Cylinder, false, true)
+			wheel.Reflectance = 0.15
+		else
+			weldPart(model, chassis, "Escapamento", Vector3.new(0.95, 0.42, 0.42), CFrame.new(1.05, -0.35, chSize.Z / 2 - 0.8) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(175, 180, 190), Enum.Material.Metal, Enum.PartType.Cylinder, false, true)
 		end
-		for _, ex in ipairs({ -chSize.X * 0.26, chSize.X * 0.26 }) do
-			local pipe = weldPart(model, chassis, "Escapamento", Vector3.new(0.55, 0.42, 0.42), CFrame.new(ex, -0.68, chSize.Z / 2 + 0.16) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(165, 172, 182), Enum.Material.Metal, Enum.PartType.Cylinder, false, true)
-			pipe.Reflectance = 0.35
-		end
-		weldPart(model, chassis, "PainelInterno", Vector3.new(chSize.X * 0.72, 0.65, 1.1), CFrame.new(0, 1.55, seatZ - 1.65), Color3.fromRGB(28, 30, 36), Enum.Material.SmoothPlastic, nil, false, true)
-		local wheel = weldPart(model, chassis, "Volante", Vector3.new(0.25, 1.25, 1.25), CFrame.new(0, 1.85, seatZ - 1.05) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(48, 52, 60), Enum.Material.Metal, Enum.PartType.Cylinder, false, true)
-		wheel.Reflectance = 0.15
-	else
-		weldPart(model, chassis, "Escapamento", Vector3.new(0.95, 0.42, 0.42), CFrame.new(1.05, -0.35, chSize.Z / 2 - 0.8) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(175, 180, 190), Enum.Material.Metal, Enum.PartType.Cylinder, false, true)
 	end
 
 	local seat = Instance.new("VehicleSeat")
@@ -358,6 +466,7 @@ local function createVehicle(player, vehicleId, spawnCF, slot, upgradeLevels)
 	seat.CFrame = chassis.CFrame * CFrame.new(0, seatY, seatZ)
 	seat.Color = Color3.fromRGB(40, 42, 48)
 	seat.Material = Enum.Material.SmoothPlastic
+	seat.Transparency = used3D and 1 or 0
 	seat.HeadsUpDisplay = false
 	seat.Torque = 10
 	seat.TurnSpeed = 2
@@ -515,7 +624,7 @@ local function resetCar(car)
 	local outOfBounds = pos.Y < -5 or pos.Z < lim.minZ - 5 or pos.Z > lim.maxZ + 5 or pos.X < lim.minX - 5 or pos.X > lim.maxX + 5
 	local targetCF
 	if outOfBounds then
-		targetCF = CFrame.new(car:GetAttribute("SpawnX") or -760, (car:GetAttribute("SpawnY") or 4.2) + 1.5, car:GetAttribute("SpawnZ") or 102)
+		targetCF = OsascoConfig.GetNearestRoadCF(Vector3.new(car:GetAttribute("SpawnX") or -320, 3.2, car:GetAttribute("SpawnZ") or -240))
 	else
 		local look = chassis.CFrame.LookVector
 		local flatLook = Vector3.new(look.X, 0, look.Z)
@@ -797,10 +906,10 @@ task.spawn(function()
 				if ch then
 					local p = ch.Position
 					if p.Y < -2 or p.X < limits.minX - 6 or p.X > limits.maxX + 6 or p.Z < limits.minZ - 6 or p.Z > limits.maxZ + 6 then
-						local safePos = OsascoConfig.GetNearestRoadPos(p)
+						local safeCF = OsascoConfig.GetNearestRoadCF(p)
 						ch.AssemblyLinearVelocity = Vector3.zero
 						ch.AssemblyAngularVelocity = Vector3.zero
-						car:PivotTo(CFrame.new(safePos.X, math.max(safePos.Y, 4.8), safePos.Z))
+						car:PivotTo(safeCF)
 					end
 				end
 			end
